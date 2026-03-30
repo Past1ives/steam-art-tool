@@ -1,0 +1,2879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam 游戏素材图工具</title>
+  <style>
+    /* ===================== RESET & BASE ===================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0e1117;
+      --surface:   #1b2030;
+      --surface2:  #252d3f;
+      --border:    #2e3a52;
+      --accent:    #1a9fff;
+      --accent-h:  #0d7fd4;
+      --green:     #4caf50;
+      --red:       #f44336;
+      --text:      #dce6f5;
+      --muted:     #7a8fb0;
+      --radius:    12px;
+      --shadow:    0 4px 24px rgba(0,0,0,.45);
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ===================== HEADER ===================== */
+    header {
+      background: linear-gradient(135deg, #111827 0%, #1b2a45 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 22px;
+      text-align: center;
+    }
+    header .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    header .logo svg { width: 38px; height: 38px; }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -.5px;
+      background: linear-gradient(90deg, #7cc4f4, #1a9fff, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p.sub {
+      color: var(--muted);
+      font-size: .9rem;
+      margin-top: 4px;
+    }
+
+    /* ===================== LAYOUT ===================== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ===================== CARD ===================== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* ===================== SEARCH ROW ===================== */
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-row input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 11px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-row input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .search-row input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    /* ===================== BUTTONS ===================== */
+    .btn {
+      padding: 11px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s, box-shadow .2s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-h); box-shadow: 0 0 16px rgba(26,159,255,.35); }
+    .btn-primary:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-success {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-success:hover { background: #388e3c; box-shadow: 0 0 16px rgba(76,175,80,.35); }
+    .btn-success:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-steamdb {
+      background: transparent;
+      border: 1px solid #4a90c4;
+      color: #6bb8f0;
+      white-space: nowrap;
+    }
+    .btn-steamdb:hover { background: rgba(74,144,196,.15); border-color: #6bb8f0; color: #8dcfff; }
+    .btn-steamdb.loading { opacity:.6; cursor:not-allowed; }
+
+    /* ===================== STATUS BAR ===================== */
+    #statusBar {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: .9rem;
+      align-items: center;
+      gap: 10px;
+    }
+    #statusBar.info  { display: flex; background: rgba(26,159,255,.12); border: 1px solid rgba(26,159,255,.3); color: #7cc4f4; }
+    #statusBar.error { display: flex; background: rgba(244,67,54,.12); border: 1px solid rgba(244,67,54,.3); color: #ef9a9a; }
+    #statusBar.ok    { display: flex; background: rgba(76,175,80,.12); border: 1px solid rgba(76,175,80,.3); color: #a5d6a7; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===================== SEARCH RESULTS LIST ===================== */
+    #searchResultsList {
+      display: none;
+      margin-top: 14px;
+    }
+    #searchResultsList h3 {
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .result-items {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .result-items::-webkit-scrollbar { width: 5px; }
+    .result-items::-webkit-scrollbar-track { background: var(--surface2); border-radius: 3px; }
+    .result-items::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .result-item:hover { border-color: var(--accent); background: #1e293b; }
+    .result-item.active { border-color: var(--accent); background: rgba(26,159,255,.1); }
+    .result-item img {
+      width: 60px;
+      height: 28px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .result-item .ri-info { flex: 1; min-width: 0; }
+    .result-item .ri-name {
+      font-size: .92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .result-item .ri-meta {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ri-appid-badge {
+      display: inline-block;
+      background: rgba(26,159,255,.15);
+      color: #7cc4f4;
+      border: 1px solid rgba(26,159,255,.3);
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: .75rem;
+      font-family: 'Consolas', monospace;
+      letter-spacing: .3px;
+    }
+    .ri-price {
+      color: var(--muted);
+      font-size: .75rem;
+    }
+    .result-item .ri-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: .65rem;
+    }
+    .result-item.active .ri-check { display: flex; }
+
+    /* ===================== IMAGE GALLERY ===================== */
+    #gallerySection { display: none; }
+
+    .game-info-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      background: var(--surface2);
+      border-radius: 8px;
+      margin-bottom: 18px;
+    }
+    .game-info-bar img {
+      width: 80px;
+      height: 37px;
+      object-fit: cover;
+      border-radius: 5px;
+    }
+    .game-info-bar .gib-text h2 { font-size: 1rem; font-weight: 700; }
+    .game-info-bar .gib-text p  { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .art-card {
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color .2s, transform .2s, box-shadow .2s;
+      position: relative;
+    }
+    .art-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+    .art-card.selected { border-color: #c084fc; box-shadow: 0 0 0 2px rgba(192,132,252,.3); }
+
+    .art-card .ac-img-wrap {
+      width: 100%;
+      background: #0a0f1a;
+      position: relative;
+      overflow: hidden;
+    }
+    .art-card .ac-img-wrap img {
+      width: 100%;
+      display: block;
+      transition: opacity .3s;
+    }
+    .art-card .ac-img-wrap .ac-placeholder {
+      width: 100%;
+      aspect-ratio: 16/9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    .art-card .ac-img-wrap .ac-loading {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .art-card .ac-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,.7);
+      color: #fff;
+      font-size: .7rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .art-card .ac-info {
+      padding: 12px 14px;
+    }
+    .art-card .ac-info h4 {
+      font-size: .88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .art-card .ac-info p {
+      font-size: .76rem;
+      color: var(--muted);
+    }
+    .art-card .ac-select-indicator {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 22px;
+      height: 22px;
+      background: #c084fc;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: .65rem;
+    }
+    .art-card.selected .ac-select-indicator { display: flex; }
+
+    /* ===================== DOWNLOAD SECTION ===================== */
+    #downloadSection { display: none; }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .size-row label {
+      font-size: .88rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .size-input {
+      width: 90px;
+      padding: 9px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: .95rem;
+      text-align: center;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .size-input:focus { border-color: var(--accent); }
+    .size-sep {
+      color: var(--muted);
+      font-size: 1.2rem;
+      font-weight: 300;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .preset-btn {
+      padding: 5px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: .78rem;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .selected-preview {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 14px;
+      background: var(--surface2);
+      border-radius: 8px;
+      margin-bottom: 18px;
+    }
+    .selected-preview img {
+      max-width: 180px;
+      max-height: 120px;
+      border-radius: 6px;
+      object-fit: contain;
+      background: #0a0f1a;
+    }
+    .selected-preview .sp-text h4 { font-size: .9rem; font-weight: 600; margin-bottom: 4px; }
+    .selected-preview .sp-text p  { font-size: .8rem; color: var(--muted); line-height: 1.5; }
+
+    .download-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ===================== CANVAS (hidden) ===================== */
+    #workCanvas { display: none; }
+
+    /* ===================== TIPS ===================== */
+    .tips {
+      margin-top: 24px;
+      padding: 16px 20px;
+      background: rgba(26,159,255,.07);
+      border: 1px dashed rgba(26,159,255,.25);
+      border-radius: 10px;
+      font-size: .83rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .tips strong { color: var(--text); }
+
+    /* ===================== SEARCH FAIL GUIDE ===================== */
+    .search-fail-guide {
+      margin-top: 14px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,171,64,.35);
+    }
+    .sfg-header {
+      background: rgba(255,171,64,.12);
+      border-bottom: 1px solid rgba(255,171,64,.25);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sfg-header .sfg-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .sfg-header .sfg-title {
+      font-weight: 700;
+      font-size: .95rem;
+      color: #ffcc80;
+    }
+    .sfg-header .sfg-subtitle {
+      font-size: .78rem;
+      color: #a0836a;
+      margin-top: 2px;
+    }
+    .sfg-body {
+      background: rgba(255,171,64,.05);
+      padding: 16px 18px;
+    }
+    .sfg-reason {
+      font-size: .83rem;
+      color: #c4a07a;
+      line-height: 1.65;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: rgba(0,0,0,.2);
+      border-radius: 7px;
+      border-left: 3px solid rgba(255,171,64,.5);
+    }
+    .sfg-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .sfg-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: .83rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .sfg-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255,171,64,.25);
+      border: 1px solid rgba(255,171,64,.45);
+      color: #ffcc80;
+      font-size: .72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .sfg-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      background: linear-gradient(135deg, #e65c00, #f9a825);
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      transition: opacity .2s, transform .1s;
+      box-shadow: 0 2px 10px rgba(255,150,0,.3);
+      margin-bottom: 14px;
+      width: 100%;
+      text-align: left;
+    }
+    .sfg-cta:hover { opacity: .88; transform: translateY(-1px); text-decoration: none; }
+    .sfg-cta.loading { opacity: .6; cursor: not-allowed; }
+    .sfg-appid-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: rgba(26,159,255,.06);
+      border: 1px solid rgba(26,159,255,.2);
+      border-radius: 8px;
+    }
+    .sfg-appid-input-row label {
+      font-size: .82rem;
+      color: #7cc4f4;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .sfg-appid-input-row input {
+      flex: 1;
+      min-width: 140px;
+      max-width: 200px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid rgba(26,159,255,.35);
+      border-radius: 7px;
+      color: var(--text);
+      font-size: .9rem;
+      font-family: 'Consolas', monospace;
+      outline: none;
+    }
+    .sfg-appid-input-row input:focus { border-color: var(--accent); }
+    .sfg-appid-input-row input::placeholder { color: var(--muted); font-family: 'Segoe UI', sans-serif; font-size: .82rem; }
+    .sfg-cdn-status {
+      margin-top: 10px;
+      font-size: .78rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sfg-cdn-ok  { background: rgba(76,175,80,.1);  color: #a5d6a7; border: 1px solid rgba(76,175,80,.25); }
+    .sfg-cdn-err { background: rgba(244,67,54,.1);  color: #ef9a9a; border: 1px solid rgba(244,67,54,.25); }
+    .sfg-quick-games {
+      margin-top: 14px;
+    }
+    .sfg-quick-games h4 {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    .sfg-quick-games .quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ===================== FOOTER ===================== */
+    footer {
+      text-align: center;
+      padding: 32px 20px 0;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    /* ===================== RESPONSIVE ===================== */
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.3rem; }
+      .gallery-grid { grid-template-columns: 1fr 1fr; }
+      .selected-preview { flex-direction: column; }
+      .selected-preview img { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="logo">
+    <!-- Steam-style icon SVG -->
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="22" fill="#1a9fff" opacity=".15"/>
+      <circle cx="24" cy="24" r="22" stroke="#1a9fff" stroke-width="1.5"/>
+      <path d="M24 8C15.163 8 8 15.163 8 24c0 7.483 4.895 13.839 11.66 16.03l2.14-5.26a6 6 0 1 1 7.8-7.8l5.26-2.14C36.839 18.895 31.483 14 24 14z" fill="#1a9fff" opacity=".5"/>
+      <circle cx="30" cy="22" r="5" fill="#7cc4f4"/>
+    </svg>
+    <h1>Steam 游戏素材图工具</h1>
+  </div>
+  <p class="sub">纯前端 · 无需登录 · 免费使用 · 一键下载自定义尺寸图片</p>
+</header>
+
+<div class="container">
+
+  <!-- ===== STEP 1: SEARCH ===== -->
+  <div class="card">
+    <div class="card-title">① 搜索游戏</div>
+    <div class="search-row">
+      <input type="text" id="gameInput" placeholder="输入游戏名称（中英文均可）/ 或直接输入 AppID（如：578080）" autocomplete="off" />
+      <button class="btn btn-primary" id="searchBtn" onclick="searchGame()">🔍 搜索</button>
+      <button class="btn btn-steamdb" id="steamdbBtn" onclick="openSteamDB()" title="在 SteamDB 上搜索（自动转英文）">🌐 SteamDB</button>
+      <button class="btn btn-ghost" id="cfWorkerBtn" onclick="configureCFWorker()" title="配置 Cloudflare Worker 代理（提升搜索成功率）" style="padding:11px 14px;">⚡</button>
+      <button class="btn btn-ghost" onclick="runDiagnostics()" title="检测网络连通性" style="padding:11px 14px;">🔧</button>
+    </div>
+    <div id="dbStatusTip" style="font-size:.75rem;color:var(--muted);margin-top:8px;padding-left:2px;">
+      💡 搜索游戏名称获取 AppID，或直接输入数字 AppID 跳过搜索
+    </div>
+    <div id="statusBar"></div>
+    <div id="searchResultsList"></div>
+    <!-- 网络诊断结果 -->
+    <div id="diagBox" style="display:none;margin-top:14px;padding:14px;background:var(--surface2);border-radius:8px;font-size:.82rem;line-height:1.9;"></div>
+  </div>
+
+  <!-- ===== STEP 2: GALLERY ===== -->
+  <div class="card" id="gallerySection">
+    <div class="card-title">② 选择素材图</div>
+    <div id="gameInfoBar"></div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+
+  <!-- ===== STEP 3: DOWNLOAD ===== -->
+  <div class="card" id="downloadSection">
+    <div class="card-title">③ 自定义尺寸并下载</div>
+
+    <div id="selectedPreviewBox"></div>
+
+    <div class="size-row">
+      <label>输出尺寸：</label>
+      <input type="number" class="size-input" id="widthInput"  value="1920" min="1" max="9999" />
+      <span class="size-sep">×</span>
+      <input type="number" class="size-input" id="heightInput" value="1080" min="1" max="9999" />
+      <label style="margin-left:4px;">px</label>
+    </div>
+
+    <div class="presets">
+      <span style="font-size:.78rem;color:var(--muted);line-height:2;">快速预设：</span>
+      <button class="preset-btn" onclick="setSize(1920,1080)">1920×1080</button>
+      <button class="preset-btn" onclick="setSize(2560,1440)">2560×1440</button>
+      <button class="preset-btn" onclick="setSize(3840,2160)">3840×2160</button>
+      <button class="preset-btn" onclick="setSize(1280,720)">1280×720</button>
+      <button class="preset-btn" onclick="setSize(616,353)">616×353（原始胶囊）</button>
+      <button class="preset-btn" onclick="setSize(600,900)">600×900（库封面）</button>
+      <button class="preset-btn" onclick="setSize(460,215)">460×215（商店头图）</button>
+      <button class="preset-btn" onclick="setSize(1280,360)">1280×360（横幅）</button>
+    </div>
+
+    <div class="download-row">
+      <button class="btn btn-success" id="downloadBtn" onclick="generateAndDownload()">⬇️ 生成并下载</button>
+      <button class="btn btn-ghost" onclick="copyImageToClipboard()">📋 复制到剪贴板</button>
+      <span id="downloadStatus" style="font-size:.82rem;color:var(--muted);"></span>
+    </div>
+  </div>
+
+  <!-- ===== TIPS ===== -->
+  <div class="tips">
+    <strong>💡 使用说明</strong><br>
+    · 本工具完全在你的浏览器内运行，不上传任何数据到服务器。<br>
+    · <strong>推荐做法：</strong>直接在搜索框输入游戏的数字 AppID（如 <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:3px;">578080</code>），点搜索即可<b>无需代理、秒速加载</b>。<br>
+    · 通过游戏名搜索时，工具会先尝试 Steam 官方 API（无需代理），若失败再尝试 CORS 代理。<br>
+    · 图片来自 Steam 官方 CDN，稳定可靠，部分游戏可能缺少某些规格图片（会显示加载失败）。<br>
+    · 下载图片会被缩放到你指定的尺寸，建议保持原始比例以获得最佳效果。<br>
+    · ⚠️ <strong>本地文件限制：</strong>直接双击 HTML 打开时，游戏<b>截图功能</b>因浏览器安全限制无法使用。如需截图，请将文件托管后访问（GitHub Pages / Vercel 均可）。<br><br>
+    <strong>🔢 常用游戏 AppID 参考</strong><br>
+    <span style="line-height:2;">
+      绝地求生：<a onclick="quickLoad('578080','PUBG: BATTLEGROUNDS')" style="cursor:pointer;">578080</a> ·
+      CS2：<a onclick="quickLoad('730','Counter-Strike 2')" style="cursor:pointer;">730</a> ·
+      赛博朋克2077：<a onclick="quickLoad('1091500','Cyberpunk 2077')" style="cursor:pointer;">1091500</a> ·
+      黑神话悟空：<a onclick="quickLoad('2358720','Black Myth: Wukong')" style="cursor:pointer;">2358720</a> ·
+      艾尔登法环：<a onclick="quickLoad('1245620','ELDEN RING')" style="cursor:pointer;">1245620</a> ·
+      GTA5：<a onclick="quickLoad('271590','Grand Theft Auto V')" style="cursor:pointer;">271590</a>
+    </span><br><br>
+    · 更多 AppID 查询：<a href="https://www.steamdb.info" target="_blank">steamdb.info ↗</a> · <a href="https://store.steampowered.com" target="_blank">Steam 商店 ↗</a><br>
+    · <strong>托管建议：</strong>将此 HTML 文件上传到 <a href="https://pages.github.com" target="_blank">GitHub Pages</a>、<a href="https://vercel.com" target="_blank">Vercel</a> 或 <a href="https://netlify.com" target="_blank">Netlify</a> 即可生成公开访问链接。
+  </div>
+
+</div>
+
+<canvas id="workCanvas"></canvas>
+
+<footer>
+  <p>Steam 素材图工具 · 纯前端实现 · 素材版权归 Valve Corporation 所有</p>
+  <p style="margin-top:4px;">本工具仅供学习交流，请勿用于商业用途</p>
+</footer>
+
+<script>
+// ============================================================
+//  CONFIG
+// ============================================================
+
+// ============================================================
+//  兼容性超时信号（AbortSignal.timeout 在旧版浏览器不支持）
+//  注意：必须用全局 Set 持有 ctrl 引用，否则 V8 GC 可能在
+//  setTimeout 触发前就将 ctrl 回收，导致 signal 立即 abort
+// ============================================================
+const _abortControllers = new Set();
+function abortAfter(ms) {
+  const ctrl = new AbortController();
+  _abortControllers.add(ctrl);          // 防止 GC 回收
+  setTimeout(() => {
+    ctrl.abort();
+    _abortControllers.delete(ctrl);     // 超时后再释放
+  }, ms);
+  return ctrl.signal;
+}
+
+// ============================================================
+//  Cloudflare Worker 代理地址（可选，填写后搜索效果大幅提升）
+//  格式：https://steam-proxy.你的用户名.workers.dev
+//  留空 = 不使用，回退到公共 CORS 代理
+// ============================================================
+let CF_WORKER_URL = localStorage.getItem('cf_worker_url') || '';
+
+// Steam 官方搜索 API（天然支持跨域，无需代理）
+// 备用：CORS 代理访问 Steam 商店页
+const CORS_PROXIES = [
+  'https://corsproxy.io/?',
+  'https://api.allorigins.win/raw?url=',
+  'https://thingproxy.freeboard.io/fetch/',
+];
+let currentProxyIdx = 0;
+
+function corsWrap(url) {
+  return CORS_PROXIES[currentProxyIdx] + encodeURIComponent(url);
+}
+
+// ============================================================
+//  中文游戏名 → { en: 英文名, id: AppID } 本地映射表
+//  命中时直接返回结果，完全不依赖网络；未命中时再走在线搜索
+// ============================================================
+// id规则：
+//   有明确唯一AppID → 填写数字字符串（如 '578080'）
+//   系列词/搜索词（用户期望看到列表选择）→ 填 '' （空字符串，只翻译不直跳）
+//   不在Steam上架 → 填 '0'
+const CN_GAME_DB = [
+  // ── 射击 ────────────────────────────────────────────────────
+  { cn: ['绝地求生','吃鸡','pubg'],                    en: 'PUBG: BATTLEGROUNDS',             id: '578080'  },
+  { cn: ['cs2','counter-strike 2'],                    en: 'Counter-Strike 2',                id: '730'     },
+  { cn: ['csgo','cs:go','反恐精英'],                   en: 'Counter-Strike 2',                id: '730'     },
+  { cn: ['使命召唤'],                                  en: 'Call of Duty',                    id: ''        },
+  { cn: ['使命召唤现代战争3','mw3'],                   en: 'Call of Duty: Modern Warfare III', id: '2835570' },
+  { cn: ['使命召唤现代战争2','mw2'],                   en: 'Call of Duty: Modern Warfare II',  id: '1938090' },
+  { cn: ['使命召唤现代战争'],                          en: 'Call of Duty: Modern Warfare',    id: ''        },
+  { cn: ['战地2042','bf2042'],                         en: 'Battlefield 2042',                id: '1517290' },
+  { cn: ['战地5','战地v','bf5','bfv'],                 en: 'Battlefield V',                   id: '1238810' },
+  { cn: ['战地1','bf1'],                               en: 'Battlefield 1',                   id: '1238840' },
+  { cn: ['战地4','bf4'],                               en: 'Battlefield 4',                   id: '1238860' },
+  { cn: ['战地'],                                      en: 'Battlefield',                     id: ''        },
+  { cn: ['彩虹六号围攻','r6siege'],                    en: 'Tom Clancy\'s Rainbow Six Siege', id: '359550'  },
+  { cn: ['彩虹六号'],                                  en: 'Tom Clancy\'s Rainbow Six',       id: ''        },
+  { cn: ['无畏契约','valorant'],                       en: 'VALORANT',                        id: '0'       },
+  { cn: ['守望先锋2','overwatch 2','ow2'],              en: 'Overwatch 2',                     id: '2357570' },
+  { cn: ['守望先锋','overwatch'],                      en: 'Overwatch',                       id: ''        },
+  { cn: ['apex英雄','apex legends','apex'],             en: 'Apex Legends',                    id: '1172470' },
+  { cn: ['逃离塔科夫','塔科夫','eft'],                 en: 'Escape from Tarkov',              id: '0'       },
+  { cn: ['泰坦陨落2','titanfall 2','titanfall2'],       en: 'Titanfall 2',                     id: '1237970' },
+  { cn: ['泰坦陨落'],                                  en: 'Titanfall',                       id: ''        },
+  { cn: ['地铁离去','metro exodus'],                   en: 'Metro Exodus',                    id: '412020'  },
+  { cn: ['地铁2033','metro 2033'],                     en: 'Metro 2033 Redux',                id: '286690'  },
+  { cn: ['地铁'],                                      en: 'Metro',                           id: ''        },
+  { cn: ['幽灵行动断点'],                              en: 'Tom Clancy\'s Ghost Recon Breakpoint', id: '1001240'},
+  { cn: ['全境封锁2','division 2'],                    en: 'Tom Clancy\'s The Division 2',    id: '704220'  },
+  { cn: ['全境封锁'],                                  en: 'Tom Clancy\'s The Division',      id: ''        },
+  { cn: ['叛乱沙漠风暴','insurgency sandstorm'],        en: 'Insurgency: Sandstorm',           id: '581320'  },
+  { cn: ['逃跑模拟器','escape simulator'],              en: 'Escape Simulator',                id: '1435790' },
+  // ── 动作 / RPG ───────────────────────────────────────────────
+  { cn: ['黑神话悟空','黑神话','黑神话：悟空'],        en: 'Black Myth: Wukong',              id: '2358720' },
+  { cn: ['艾尔登法环','法环','elden ring'],             en: 'ELDEN RING',                      id: '1245620' },
+  { cn: ['赛博朋克2077','cyberpunk 2077'],              en: 'Cyberpunk 2077',                  id: '1091500' },
+  { cn: ['赛博朋克'],                                  en: 'Cyberpunk',                       id: ''        },
+  { cn: ['巫师3','witcher 3','the witcher 3'],          en: 'The Witcher 3: Wild Hunt',        id: '292030'  },
+  { cn: ['巫师2','witcher 2'],                         en: 'The Witcher 2',                   id: '20920'   },
+  { cn: ['巫师'],                                      en: 'The Witcher',                     id: ''        },
+  { cn: ['只狼','sekiro'],                             en: 'Sekiro: Shadows Die Twice',       id: '814380'  },
+  { cn: ['黑暗之魂3','dark souls 3','ds3'],             en: 'DARK SOULS III',                  id: '374320'  },
+  { cn: ['黑暗之魂2','dark souls 2','ds2'],             en: 'DARK SOULS II',                   id: '335300'  },
+  { cn: ['黑暗之魂','dark souls','ds1'],                en: 'DARK SOULS',                      id: ''        },
+  { cn: ['鬼泣5','devil may cry 5','dmc5'],             en: 'Devil May Cry 5',                 id: '601150'  },
+  { cn: ['鬼泣4','devil may cry 4','dmc4'],             en: 'Devil May Cry 4',                 id: '45700'   },
+  { cn: ['鬼泣'],                                      en: 'Devil May Cry',                   id: ''        },
+  { cn: ['怪物猎人崛起','mhrise','monster hunter rise'],en: 'Monster Hunter Rise',             id: '1446780' },
+  { cn: ['怪物猎人世界','mhworld','monster hunter world'],en: 'Monster Hunter: World',         id: '582010'  },
+  { cn: ['怪物猎人'],                                  en: 'Monster Hunter',                  id: ''        },
+  { cn: ['荒野大镖客2','rdr2','red dead 2'],            en: 'Red Dead Redemption 2',           id: '1174180' },
+  { cn: ['荒野大镖客'],                                en: 'Red Dead',                        id: ''        },
+  { cn: ['刺客信条幻景','ac mirage'],                  en: 'Assassin\'s Creed Mirage',        id: '2246260' },
+  { cn: ['刺客信条英灵殿','ac valhalla'],               en: 'Assassin\'s Creed Valhalla',      id: '2208920' },
+  { cn: ['刺客信条起源','ac origins'],                  en: 'Assassin\'s Creed Origins',       id: '582160'  },
+  { cn: ['刺客信条奥德赛','ac odyssey'],                en: 'Assassin\'s Creed Odyssey',       id: '812140'  },
+  { cn: ['刺客信条'],                                  en: 'Assassin\'s Creed',               id: ''        },
+  { cn: ['战神诸神黄昏','god of war ragnarok'],          en: 'God of War Ragnarök',             id: '2322010' },
+  { cn: ['战神','god of war'],                         en: 'God of War',                      id: '1593500' },
+  { cn: ['死亡搁浅2','death stranding 2'],              en: 'DEATH STRANDING 2',               id: '2552430' },
+  { cn: ['死亡搁浅','death stranding'],                 en: 'DEATH STRANDING',                 id: '1190460' },
+  { cn: ['对马岛之魂','ghost of tsushima'],             en: 'Ghost of Tsushima',               id: '2215771' },
+  { cn: ['蜘蛛侠2','spider-man 2'],                    en: 'Marvel\'s Spider-Man 2',           id: '0'       },
+  { cn: ['蜘蛛侠迈尔斯','miles morales'],              en: 'Marvel\'s Spider-Man: Miles Morales',id:'1817190'},
+  { cn: ['蜘蛛侠','spider-man'],                       en: 'Marvel\'s Spider-Man',            id: ''        },
+  { cn: ['空洞骑士丝之歌','silksong'],                  en: 'Hollow Knight: Silksong',         id: '1030300' },
+  { cn: ['空洞骑士','hollow knight'],                  en: 'Hollow Knight',                   id: '367520'  },
+  { cn: ['哈迪斯2','hades 2'],                         en: 'Hades II',                        id: '1145350' },
+  { cn: ['哈迪斯','hades'],                            en: 'Hades',                           id: '1145360' },
+  { cn: ['尼尔机械纪元','nier automata'],               en: 'NieR:Automata',                   id: '524220'  },
+  { cn: ['尼尔'],                                      en: 'NieR',                            id: ''        },
+  { cn: ['仁王2','nioh 2'],                            en: 'Nioh 2',                          id: '1325200' },
+  { cn: ['仁王'],                                      en: 'Nioh',                            id: ''        },
+  { cn: ['卧龙苍天陨落','wo long'],                    en: 'Wo Long: Fallen Dynasty',         id: '1448440' },
+  { cn: ['博德之门3','baldur\'s gate 3','bg3'],         en: 'Baldur\'s Gate 3',                id: '1086940' },
+  { cn: ['博德之门'],                                  en: 'Baldur\'s Gate',                  id: ''        },
+  { cn: ['神界原罪2','divinity 2'],                    en: 'Divinity: Original Sin 2',        id: '435150'  },
+  { cn: ['神界原罪'],                                  en: 'Divinity: Original Sin',          id: ''        },
+  { cn: ['暗黑破坏神4','d4','diablo 4','diablo iv'],   en: 'Diablo IV',                       id: '0'       },
+  { cn: ['暗黑破坏神3','d3','diablo 3'],               en: 'Diablo III',                      id: '0'       },
+  { cn: ['暗黑破坏神'],                                en: 'Diablo',                          id: ''        },
+  { cn: ['失落的方舟','lost ark'],                     en: 'Lost Ark',                        id: '1599340' },
+  { cn: ['流放之路','path of exile','poe'],            en: 'Path of Exile',                   id: '238960'  },
+  { cn: ['流放之路2','poe2'],                          en: 'Path of Exile 2',                 id: '2694490' },
+  { cn: ['地平线零之曙光','horizon zero dawn'],         en: 'Horizon Zero Dawn',               id: '1151640' },
+  { cn: ['地平线西域禁地','horizon forbidden west'],   en: 'Horizon Forbidden West',          id: '2420110' },
+  { cn: ['地平线'],                                    en: 'Horizon',                         id: ''        },
+  { cn: ['最后生还者1','tlou','the last of us'],        en: 'The Last of Us Part I',           id: '1888930' },
+  { cn: ['最后生还者2'],                               en: 'The Last of Us Part II',           id: '0'       },
+  { cn: ['最后生还者'],                                en: 'The Last of Us',                  id: ''        },
+  // ── 生化危机系列（精确分开，系列词走搜索）────────────────────
+  { cn: ['生化危机4重制','re4remake','re4'],            en: 'Resident Evil 4',                 id: '2050650' },
+  { cn: ['生化危机8','生化危机村庄','re8','re village'], en: 'Resident Evil Village',           id: '1196590' },
+  { cn: ['生化危机7','re7','biohazard 7'],              en: 'Resident Evil 7 Biohazard',       id: '418370'  },
+  { cn: ['生化危机3重制','re3'],                        en: 'Resident Evil 3',                 id: '952060'  },
+  { cn: ['生化危机2重制','re2'],                        en: 'Resident Evil 2',                 id: '883710'  },
+  { cn: ['生化危机','resident evil','biohazard'],       en: 'Resident Evil',                   id: ''        },
+  // ── 恐怖 / 生存 ──────────────────────────────────────────────
+  { cn: ['求生之路2','l4d2','left 4 dead 2'],           en: 'Left 4 Dead 2',                   id: '550'     },
+  { cn: ['求生之路','l4d','left 4 dead'],               en: 'Left 4 Dead',                     id: ''        },
+  { cn: ['黎明杀机','dbd','dead by daylight'],           en: 'Dead by Daylight',                id: '381210'  },
+  { cn: ['恐鬼症','phasmophobia'],                      en: 'Phasmophobia',                    id: '739630'  },
+  { cn: ['心灵杀手2','alan wake 2'],                    en: 'Alan Wake 2',                     id: '1903790' },
+  { cn: ['心灵杀手'],                                   en: 'Alan Wake',                       id: ''        },
+  { cn: ['生还者','the forest'],                        en: 'The Forest',                      id: '242760'  },
+  { cn: ['绿色地狱','green hell'],                      en: 'Green Hell',                      id: '815370'  },
+  // ── 开放世界 / 沙盒 ──────────────────────────────────────────
+  { cn: ['gta5','gta 5','侠盗猎车5','grand theft auto v'],en: 'Grand Theft Auto V',            id: '271590'  },
+  { cn: ['侠盗猎车','gta'],                             en: 'Grand Theft Auto',                id: ''        },
+  { cn: ['我的世界','minecraft'],                       en: 'Minecraft',                       id: '0'       },
+  { cn: ['泰拉瑞亚','terraria'],                        en: 'Terraria',                        id: '105600'  },
+  { cn: ['星露谷物语','星露谷','stardew valley'],       en: 'Stardew Valley',                  id: '413150'  },
+  { cn: ['饥荒联机版','dst','don\'t starve together'],  en: 'Don\'t Starve Together',          id: '322330'  },
+  { cn: ['饥荒','don\'t starve'],                       en: 'Don\'t Starve',                   id: ''        },
+  { cn: ['英灵神殿','valheim'],                         en: 'Valheim',                         id: '892970'  },
+  { cn: ['腐蚀','rust'],                                en: 'Rust',                            id: '252490'  },
+  { cn: ['方舟生存进化','ark survival'],                en: 'ARK: Survival Evolved',           id: '346110'  },
+  { cn: ['方舟生存飞升','ark ascended'],                en: 'ARK: Survival Ascended',          id: '2399830' },
+  { cn: ['方舟','ark'],                                 en: 'ARK',                             id: ''        },
+  { cn: ['幻兽帕鲁','帕鲁','palworld'],                 en: 'Palworld',                        id: '1623730' },
+  { cn: ['无人深空','no man\'s sky'],                   en: 'No Man\'s Sky',                   id: '275850'  },
+  { cn: ['深海迷航','subnautica'],                      en: 'Subnautica',                      id: '264710'  },
+  { cn: ['星空','starfield'],                           en: 'Starfield',                       id: '1716740' },
+  { cn: ['上古卷轴5','skyrim','tes5'],                  en: 'The Elder Scrolls V: Skyrim',     id: '489830'  },
+  { cn: ['上古卷轴'],                                   en: 'The Elder Scrolls',               id: ''        },
+  { cn: ['辐射4','fallout 4','fo4'],                    en: 'Fallout 4',                       id: '377160'  },
+  { cn: ['辐射76','fallout 76','fo76'],                 en: 'Fallout 76',                      id: '1151340' },
+  { cn: ['辐射','fallout'],                             en: 'Fallout',                         id: ''        },
+  { cn: ['七日杀','7 days to die'],                     en: '7 Days to Die',                   id: '251570'  },
+  { cn: ['消逝的光芒2','dying light 2'],                en: 'Dying Light 2',                   id: '534380'  },
+  { cn: ['消逝的光芒','dying light'],                   en: 'Dying Light',                     id: ''        },
+  // ── MOBA / 策略 ───────────────────────────────────────────────
+  { cn: ['dota2','dota 2','dota'],                      en: 'Dota 2',                          id: '570'     },
+  { cn: ['全面战争三国','total war three kingdoms'],    en: 'Total War: THREE KINGDOMS',       id: '779340'  },
+  { cn: ['全面战争战锤3','total war warhammer 3'],      en: 'Total War: WARHAMMER III',        id: '1142710' },
+  { cn: ['全面战争'],                                   en: 'Total War',                       id: ''        },
+  { cn: ['文明6','civilization 6','civ6'],              en: 'Sid Meier\'s Civilization VI',    id: '289070'  },
+  { cn: ['文明'],                                       en: 'Sid Meier\'s Civilization',       id: ''        },
+  { cn: ['欧陆风云4','eu4'],                            en: 'Europa Universalis IV',           id: '236850'  },
+  { cn: ['钢铁雄心4','hoi4'],                           en: 'Hearts of Iron IV',               id: '394360'  },
+  { cn: ['群星','stellaris'],                           en: 'Stellaris',                       id: '281990'  },
+  { cn: ['十字军之王3','ck3'],                          en: 'Crusader Kings III',              id: '1158310' },
+  { cn: ['维多利亚3','victoria 3','vic3'],              en: 'Victoria 3',                      id: '529340'  },
+  { cn: ['帝国时代4','age of empires 4','aoe4'],        en: 'Age of Empires IV',               id: '1466860' },
+  { cn: ['帝国时代'],                                   en: 'Age of Empires',                  id: ''        },
+  { cn: ['城市天际线2','cities skylines 2'],            en: 'Cities: Skylines II',             id: '949230'  },
+  { cn: ['城市天际线','cities skylines'],               en: 'Cities: Skylines',                id: ''        },
+  // ── 体育 / 赛车 ───────────────────────────────────────────────
+  { cn: ['火箭联盟','rocket league'],                   en: 'Rocket League',                   id: '252950'  },
+  { cn: ['极限竞速地平线5','forza horizon 5','fh5'],    en: 'Forza Horizon 5',                 id: '1551360' },
+  { cn: ['极限竞速地平线4','forza horizon 4','fh4'],    en: 'Forza Horizon 4',                 id: '1293830' },
+  { cn: ['极限竞速'],                                   en: 'Forza',                           id: ''        },
+  { cn: ['尘埃拉力赛','dirt rally 2'],                  en: 'DiRT Rally 2.0',                  id: '690790'  },
+  { cn: ['f1 23','f1 2023'],                            en: 'F1 23',                           id: '2108330' },
+  // ── 独立 / 休闲 ───────────────────────────────────────────────
+  { cn: ['传说之下','undertale'],                       en: 'Undertale',                       id: '391540'  },
+  { cn: ['蔚蓝','celeste'],                             en: 'Celeste',                         id: '504230'  },
+  { cn: ['原神','genshin'],                             en: 'Genshin Impact',                  id: '0'       },
+  { cn: ['死亡细胞','dead cells'],                      en: 'Dead Cells',                      id: '588650'  },
+  { cn: ['以撒的结合','以撒','binding of isaac'],        en: 'The Binding of Isaac: Rebirth',   id: '250900'  },
+  { cn: ['杀戮尖塔','slay the spire','sts'],            en: 'Slay the Spire',                  id: '646570'  },
+  { cn: ['盗贼遗产2','rogue legacy 2'],                 en: 'Rogue Legacy 2',                  id: '1253920' },
+  { cn: ['双人成行','it takes two'],                    en: 'It Takes Two',                    id: '1426210' },
+  { cn: ['糖豆人','fall guys'],                         en: 'Fall Guys',                       id: '1097150' },
+  { cn: ['胡闹厨房2','overcooked 2'],                   en: 'Overcooked! 2',                   id: '728880'  },
+  { cn: ['人类一败涂地','human fall flat'],             en: 'Human: Fall Flat',                id: '477160'  },
+  { cn: ['完蛋我被美女包围了'],                          en: 'I\'m Surrounded by Beautiful Women',id:'2203630'},
+  { cn: ['黑相集棉兰号','man of medan'],                en: 'The Dark Pictures: Man of Medan', id: '904400'  },
+  { cn: ['黑相集'],                                     en: 'The Dark Pictures',               id: ''        },
+  { cn: ['直到黎明','until dawn'],                      en: 'Until Dawn',                      id: '0'       },
+  { cn: ['费斯','faith'],                               en: 'FAITH: The Unholy Trinity',        id: '1179080' },
+  { cn: ['潜水员戴夫','dave the diver'],                en: 'DAVE THE DIVER',                  id: '1868140' },
+  { cn: ['王国之泪','zelda totk'],                      en: 'The Legend of Zelda: Tears of the Kingdom',id:'0'},
+  // ── MMO ────────────────────────────────────────────────────────
+  { cn: ['最终幻想14','ff14','ffxiv','final fantasy 14'],en: 'FINAL FANTASY XIV Online',       id: '39210'   },
+  { cn: ['最终幻想16','ff16'],                          en: 'FINAL FANTASY XVI',               id: '1877960' },
+  { cn: ['最终幻想'],                                   en: 'FINAL FANTASY',                   id: ''        },
+  { cn: ['上古卷轴online','eso'],                       en: 'The Elder Scrolls Online',        id: '306130'  },
+  { cn: ['魔兽世界','wow','world of warcraft'],         en: 'World of Warcraft',               id: '0'       },
+  // ── 平台 / 其他 ───────────────────────────────────────────────
+  { cn: ['team fortress 2','tf2'],                      en: 'Team Fortress 2',                 id: '440'     },
+  { cn: ['dota自走棋','underlords'],                    en: 'Dota Underlords',                 id: '1046930' },
+  { cn: ['风暴英雄','hots'],                            en: 'Heroes of the Storm',             id: '0'       },
+  { cn: ['炉石传说','hearthstone'],                     en: 'Hearthstone',                     id: '0'       },
+  { cn: ['传说对决','aov'],                             en: 'Arena of Valor',                  id: '0'       },
+
+  // ── 射击补充 ───────────────────────────────────────────────
+  { cn: ['半条命2','half life 2','hl2'],                en: 'Half-Life 2',                     id: '220'     },
+  { cn: ['半条命','half life','hl'],                    en: 'Half-Life',                       id: ''        },
+  { cn: ['传送门2','portal 2'],                         en: 'Portal 2',                        id: '620'     },
+  { cn: ['传送门','portal'],                            en: 'Portal',                          id: ''        },
+  { cn: ['求生之路2','l4d2','left 4 dead 2'],           en: 'Left 4 Dead 2',                   id: '550'     },
+  { cn: ['无主之地3','borderlands 3'],                  en: 'Borderlands 3',                   id: '397540'  },
+  { cn: ['无主之地2','borderlands 2'],                  en: 'Borderlands 2',                   id: '49520'   },
+  { cn: ['无主之地'],                                   en: 'Borderlands',                     id: ''        },
+  { cn: ['毁灭战士永恒','doom eternal'],                en: 'DOOM Eternal',                    id: '782330'  },
+  { cn: ['毁灭战士2016','doom 2016'],                   en: 'DOOM',                            id: '379720'  },
+  { cn: ['毁灭战士','doom'],                            en: 'DOOM',                            id: ''        },
+  { cn: ['狙击精英5','sniper elite 5'],                 en: 'Sniper Elite 5',                  id: '1029690' },
+  { cn: ['狙击精英4','sniper elite 4'],                 en: 'Sniper Elite 4',                  id: '312660'  },
+  { cn: ['狙击精英'],                                   en: 'Sniper Elite',                    id: ''        },
+  { cn: ['生化奇兵无限','bioshock infinite'],           en: 'BioShock Infinite',               id: '8870'    },
+  { cn: ['生化奇兵','bioshock'],                        en: 'BioShock',                        id: ''        },
+  { cn: ['杀手3','hitman 3','hitman world of assassination'], en: 'Hitman World of Assassination', id: '1659040'},
+  { cn: ['杀手2','hitman 2'],                           en: 'HITMAN 2',                        id: '863550'  },
+  { cn: ['杀手','hitman'],                              en: 'HITMAN',                          id: ''        },
+  { cn: ['细胞分裂混沌理论','splinter cell chaos theory'],en: 'Tom Clancy\'s Splinter Cell Chaos Theory',id:'13570'},
+  { cn: ['幽灵行动荒野','ghost recon wildlands'],       en: 'Tom Clancy\'s Ghost Recon Wildlands',id:'376210' },
+  { cn: ['幽灵行动'],                                   en: 'Tom Clancy\'s Ghost Recon',       id: ''        },
+  { cn: ['深岩银河','deep rock galactic'],              en: 'Deep Rock Galactic',              id: '548430'  },
+  { cn: ['地狱潜兵2','helldivers 2'],                   en: 'HELLDIVERS 2',                    id: '553850'  },
+  { cn: ['地狱潜兵','helldivers'],                      en: 'HELLDIVERS',                      id: ''        },
+  { cn: ['暗区突围'],                                   en: 'Arena Breakout Infinite',         id: '2778040' },
+  { cn: ['三角洲行动','delta force'],                   en: 'Delta Force',                     id: '2229890' },
+  { cn: ['hunt showdown 1896','猎魔人','hunt showdown'], en: 'Hunt: Showdown 1896',             id: '594650'  },
+  { cn: ['逃离塔科夫arena','arena breakout'],           en: 'Arena Breakout Infinite',         id: '2778040' },
+  { cn: ['超猎都市','super people'],                    en: 'SUPER PEOPLE',                    id: '1687000' },
+  { cn: ['战术小队','squad'],                           en: 'Squad',                           id: '393380'  },
+  { cn: ['地狱分队','hell let loose'],                  en: 'Hell Let Loose',                  id: '686810'  },
+
+  // ── 动作 / RPG 补充 ────────────────────────────────────────
+  { cn: ['血源诅咒','bloodborne'],                      en: 'Bloodborne',                      id: '0'       },
+  { cn: ['恶魔之魂','demon\'s souls'],                  en: 'Demon\'s Souls',                  id: '0'       },
+  { cn: ['装甲核心6','armored core 6','ac6'],            en: 'ARMORED CORE VI FIRES OF RUBICON', id: '1888160'},
+  { cn: ['卧龙','wo long fallen dynasty'],              en: 'Wo Long: Fallen Dynasty',         id: '1448440' },
+  { cn: ['浪人崛起','rise of the ronin'],               en: 'Rise of the Ronin',               id: '0'       },
+  { cn: ['狂龙武神','wild hearts'],                     en: 'WILD HEARTS',                     id: '2046230' },
+  { cn: ['怪物猎人荒野','monster hunter wilds'],        en: 'Monster Hunter Wilds',            id: '2246340' },
+  { cn: ['格兰蒂亚','grandia'],                         en: 'Grandia',                         id: ''        },
+  { cn: ['八方旅人2','octopath traveler 2'],             en: 'OCTOPATH TRAVELER II',            id: '1971650' },
+  { cn: ['八方旅人','octopath traveler'],               en: 'OCTOPATH TRAVELER',               id: ''        },
+  { cn: ['星之海洋','star ocean'],                      en: 'Star Ocean',                      id: ''        },
+  { cn: ['勇者斗恶龙11','dq11','dragon quest 11'],      en: 'DRAGON QUEST XI S',               id: '1113000' },
+  { cn: ['勇者斗恶龙','dragon quest'],                  en: 'DRAGON QUEST',                    id: ''        },
+  { cn: ['碧蓝幻想relink','granblue fantasy relink'],   en: 'Granblue Fantasy: Relink',        id: '881020'  },
+  { cn: ['绯红结系','scarlet nexus'],                   en: 'SCARLET NEXUS',                   id: '775500'  },
+  { cn: ['噬神者3','god eater 3'],                      en: 'GOD EATER 3',                     id: '1091290' },
+  { cn: ['噬神者'],                                     en: 'GOD EATER',                       id: ''        },
+  { cn: ['人中之龙7','yakuza 7','like a dragon ishin'],  en: 'Like a Dragon: Ishin!',           id: '2067510' },
+  { cn: ['人中之龙无限财富','like a dragon infinite wealth'], en: 'Like a Dragon: Infinite Wealth', id: '2291460'},
+  { cn: ['如龙极2','yakuza kiwami 2'],                  en: 'Yakuza Kiwami 2',                 id: '836440'  },
+  { cn: ['如龙极','yakuza kiwami'],                     en: 'Yakuza Kiwami',                   id: '834530'  },
+  { cn: ['如龙','yakuza'],                              en: 'Yakuza',                          id: ''        },
+  { cn: ['判断眼','judgment'],                          en: 'Judgment',                        id: '2058690' },
+  { cn: ['鬼武者','onimusha'],                          en: 'Onimusha',                        id: ''        },
+  { cn: ['神鬼寓言','fable'],                           en: 'Fable',                           id: ''        },
+  { cn: ['英雄联盟','lol'],                             en: 'League of Legends',               id: '0'       },
+  { cn: ['无主之地传说','tiny tinas wonderland'],       en: 'Tiny Tina\'s Wonderlands',        id: '1286680' },
+  { cn: ['漫威蜘蛛侠复刻','spider-man remastered'],     en: 'Marvel\'s Spider-Man Remastered', id: '1817070' },
+  { cn: ['漫威复仇者联盟','marvel avengers'],           en: 'Marvel\'s Avengers',              id: '930590'  },
+  { cn: ['漫威午夜太阳','midnight suns'],               en: 'Marvel\'s Midnight Suns',         id: '368260'  },
+  { cn: ['蝙蝠侠阿卡姆骑士','batman arkham knight'],    en: 'Batman: Arkham Knight',           id: '208650'  },
+  { cn: ['蝙蝠侠阿卡姆城','batman arkham city'],        en: 'Batman: Arkham City',             id: '200260'  },
+  { cn: ['蝙蝠侠','batman arkham'],                     en: 'Batman: Arkham',                  id: ''        },
+  { cn: ['漫威暗夜之狼','werewolf the apocalypse'],     en: 'Werewolf: The Apocalypse',        id: '1222700' },
+  { cn: ['自由之战','battleborn'],                      en: 'Battleborn',                      id: '272350'  },
+  { cn: ['古墓丽影暗影','shadow of the tomb raider'],   en: 'Shadow of the Tomb Raider',       id: '750920'  },
+  { cn: ['古墓丽影崛起','rise of the tomb raider'],     en: 'Rise of the Tomb Raider',         id: '391220'  },
+  { cn: ['古墓丽影重生','tomb raider 2013'],            en: 'Tomb Raider',                     id: '203160'  },
+  { cn: ['古墓丽影','tomb raider'],                     en: 'Tomb Raider',                     id: ''        },
+  { cn: ['看门狗2','watch dogs 2'],                     en: 'Watch_Dogs 2',                    id: '447040'  },
+  { cn: ['看门狗军团','watch dogs legion'],             en: 'Watch Dogs: Legion',              id: '2134690' },
+  { cn: ['看门狗','watch dogs'],                        en: 'Watch_Dogs',                      id: ''        },
+  { cn: ['极地战嚎6','far cry 6'],                      en: 'Far Cry 6',                       id: '2369390' },
+  { cn: ['极地战嚎5','far cry 5'],                      en: 'Far Cry 5',                       id: '552520'  },
+  { cn: ['极地战嚎4','far cry 4'],                      en: 'Far Cry 4',                       id: '298110'  },
+  { cn: ['极地战嚎','far cry'],                         en: 'Far Cry',                         id: ''        },
+  { cn: ['孤岛惊魂','crysis'],                          en: 'Crysis',                          id: ''        },
+  { cn: ['孤岛危机复刻版','crysis remastered'],         en: 'Crysis Remastered',               id: '1715130' },
+  { cn: ['控制','control'],                             en: 'Control',                         id: '870780'  },
+  { cn: ['量子破碎','quantum break'],                   en: 'Quantum Break',                   id: '474960'  },
+  { cn: ['正当防卫4','just cause 4'],                   en: 'Just Cause 4',                    id: '595140'  },
+  { cn: ['正当防卫','just cause'],                      en: 'Just Cause',                      id: ''        },
+  { cn: ['圣徒行5','saints row 5'],                     en: 'Saints Row',                      id: '742420'  },
+  { cn: ['圣徒行','saints row'],                        en: 'Saints Row',                      id: ''        },
+  { cn: ['猎天使魔女3','bayonetta 3'],                  en: 'Bayonetta 3',                     id: '0'       },
+  { cn: ['猎天使魔女','bayonetta'],                     en: 'Bayonetta',                       id: ''        },
+  { cn: ['最终幻想7重生','ff7 rebirth'],                en: 'FINAL FANTASY VII REBIRTH',       id: '2909400' },
+  { cn: ['最终幻想7重制版','ff7 remake','ffvii remake'],en: 'FINAL FANTASY VII REMAKE INTERGRADE',id:'1462040'},
+  { cn: ['最终幻想7','ff7'],                            en: 'FINAL FANTASY VII',               id: '39140'   },
+  { cn: ['最终幻想15','ff15','ffxv'],                   en: 'FINAL FANTASY XV',                id: '637650'  },
+  { cn: ['最终幻想10','ff10','ffx'],                    en: 'FINAL FANTASY X/X-2 HD',          id: '359870'  },
+  { cn: ['最终幻想12','ff12'],                          en: 'FINAL FANTASY XII THE ZODIAC AGE',id:'595520'   },
+  { cn: ['女神异闻录5皇','p5r','persona 5 royal'],      en: 'Persona 5 Royal',                 id: '1687950' },
+  { cn: ['女神异闻录5','p5','persona 5'],               en: 'Persona 5',                       id: ''        },
+  { cn: ['女神异闻录4黄金版','p4g','persona 4 golden'], en: 'Persona 4 Golden',                id: '1113000' },
+  { cn: ['女神异闻录3重载','p3 reload','persona 3 reload'],en: 'Persona 3 Reload',             id: '2161700' },
+  { cn: ['女神异闻录','persona'],                       en: 'Persona',                         id: ''        },
+  { cn: ['异度神剑','xenoblade'],                       en: 'Xenoblade Chronicles',            id: ''        },
+  { cn: ['噬血代码','code vein'],                       en: 'CODE VEIN',                       id: '678960'  },
+  { cn: ['断罪战场','scarlet nexus'],                   en: 'SCARLET NEXUS',                   id: '775500'  },
+  { cn: ['铁拳8','tekken 8'],                           en: 'TEKKEN 8',                        id: '1778820' },
+  { cn: ['铁拳7','tekken 7'],                           en: 'TEKKEN 7',                        id: '389730'  },
+  { cn: ['铁拳','tekken'],                              en: 'TEKKEN',                          id: ''        },
+  { cn: ['街头霸王6','sf6','street fighter 6'],         en: 'Street Fighter 6',                id: '1677760' },
+  { cn: ['街头霸王5','sfv','street fighter 5'],         en: 'Street Fighter V',                id: '310950'  },
+  { cn: ['街头霸王','street fighter'],                  en: 'Street Fighter',                  id: ''        },
+  { cn: ['罪恶装备飙速','guilty gear strive'],          en: 'GUILTY GEAR -STRIVE-',            id: '1384160' },
+  { cn: ['罪恶装备','guilty gear'],                     en: 'GUILTY GEAR',                     id: ''        },
+  { cn: ['苍翼默示录中枢','blazblue centralfiction'],   en: 'BlazBlue: Centralfiction',        id: '586140'  },
+  { cn: ['苍翼默示录','blazblue'],                      en: 'BlazBlue',                        id: ''        },
+  { cn: ['月下夜想曲','castlevania sotn'],              en: 'Castlevania: Symphony of the Night',id:'0'      },
+  { cn: ['超级马力欧','super mario'],                   en: 'Super Mario',                     id: '0'       },
+  { cn: ['塞尔达传说旷野之息','zelda botw'],            en: 'The Legend of Zelda: Breath of the Wild',id:'0' },
+  { cn: ['塞尔达','zelda'],                             en: 'The Legend of Zelda',             id: ''        },
+
+  // ── 恐怖 / 悬疑补充 ────────────────────────────────────────
+  { cn: ['沉默之丘2重制','silent hill 2 remake'],       en: 'SILENT HILL 2',                   id: '2289650' },
+  { cn: ['沉默之丘','silent hill'],                     en: 'Silent Hill',                     id: ''        },
+  { cn: ['异形隔离','alien isolation'],                 en: 'Alien: Isolation',                id: '214490'  },
+  { cn: ['生化危机启示录','re revelations'],            en: 'Resident Evil Revelations',       id: '222480'  },
+  { cn: ['直到黎明2','the quarry'],                     en: 'The Quarry',                      id: '1846020' },
+  { cn: ['鬼屋魔影','haunting ground'],                 en: 'Haunting Ground',                 id: '0'       },
+  { cn: ['寂静岭','silent hill'],                       en: 'Silent Hill',                     id: ''        },
+  { cn: ['警报！','the callisto protocol'],             en: 'The Callisto Protocol',           id: '1272450' },
+  { cn: ['卡利斯托协议','callisto protocol'],           en: 'The Callisto Protocol',           id: '1272450' },
+  { cn: ['死亡空间重制','dead space remake'],           en: 'Dead Space',                      id: '1693980' },
+  { cn: ['死亡空间','dead space'],                      en: 'Dead Space',                      id: ''        },
+  { cn: ['五夜在弗雷迪','fnaf','five nights at freddy\'s'],en: 'Five Nights at Freddy\'s',     id: '319510'  },
+  { cn: ['利刃追凶','outlast'],                         en: 'Outlast',                         id: '238320'  },
+  { cn: ['逃生','outlast'],                             en: 'Outlast',                         id: '238320'  },
+  { cn: ['烟火'],                                       en: 'Firework',                        id: '1288310' },
+  { cn: ['孙美琪疑案'],                                 en: 'The Scroll Of Taiwu',             id: ''        },
+  { cn: ['纸嫁衣'],                                     en: 'Paper Bride',                     id: ''        },
+
+  // ── 开放世界 / 沙盒补充 ────────────────────────────────────
+  { cn: ['荒野大镖客救赎','rdr','red dead redemption'], en: 'Red Dead Redemption',             id: '0'       },
+  { cn: ['侠盗飞车4','gta4','gta iv'],                  en: 'Grand Theft Auto IV',             id: '12210'   },
+  { cn: ['侠盗飞车：圣安地列斯','gta san andreas'],     en: 'Grand Theft Auto: San Andreas',   id: '12120'   },
+  { cn: ['波斯王子','prince of persia'],                en: 'Prince of Persia',                id: ''        },
+  { cn: ['波斯王子失落的王冠','pop lost crown'],        en: 'Prince of Persia: The Lost Crown', id: '2220140'},
+  { cn: ['圣歌','anthem'],                              en: 'Anthem',                          id: '1222730' },
+  { cn: ['质量效应传奇版','mass effect legendary'],     en: 'Mass Effect Legendary Edition',   id: '1328670' },
+  { cn: ['质量效应仙女座','mass effect andromeda'],     en: 'Mass Effect: Andromeda',          id: '1238020' },
+  { cn: ['质量效应','mass effect'],                     en: 'Mass Effect',                     id: ''        },
+  { cn: ['龙腾世纪护卫','dragon age veilguard'],        en: 'Dragon Age: The Veilguard',       id: '1845910' },
+  { cn: ['龙腾世纪审判','dragon age inquisition'],      en: 'Dragon Age: Inquisition',         id: '1222690' },
+  { cn: ['龙腾世纪','dragon age'],                      en: 'Dragon Age',                      id: ''        },
+  { cn: ['圣骑士之战','pillars of eternity'],           en: 'Pillars of Eternity',             id: ''        },
+  { cn: ['永恒之柱','pillars of eternity'],             en: 'Pillars of Eternity',             id: '291650'  },
+  { cn: ['废土3','wasteland 3'],                        en: 'Wasteland 3',                     id: '947560'  },
+  { cn: ['废土','wasteland'],                           en: 'Wasteland',                       id: ''        },
+  { cn: ['孤岛惊魂3热带血脉','far cry 3 blood dragon'], en: 'Far Cry 3 Blood Dragon',          id: '233270'  },
+  { cn: ['孤岛惊魂3','far cry 3'],                      en: 'Far Cry 3',                       id: '220240'  },
+  { cn: ['帝国全面战争','empire total war'],            en: 'Empire: Total War',               id: '10500'   },
+  { cn: ['天国拯救2','kingdom come 2'],                 en: 'Kingdom Come: Deliverance II',    id: '1771810' },
+  { cn: ['天国拯救','kingdom come deliverance'],        en: 'Kingdom Come: Deliverance',       id: '379430'  },
+  { cn: ['骑马与砍杀2','mount and blade 2','bannerlord'],en: 'Mount & Blade II: Bannerlord',   id: '261550'  },
+  { cn: ['骑马与砍杀','mount and blade'],               en: 'Mount & Blade',                   id: ''        },
+  { cn: ['雪地奔驰','snowrunner'],                      en: 'SnowRunner',                      id: '1465360' },
+  { cn: ['泥地越野','mudrunner'],                       en: 'MudRunner',                       id: '675010'  },
+  { cn: ['太空工程师','space engineers'],               en: 'Space Engineers',                 id: '244850'  },
+  { cn: ['星球探险家','planet explorers'],              en: 'Planet Explorers',                id: '237870'  },
+  { cn: ['异星工厂','factorio'],                        en: 'Factorio',                        id: '427520'  },
+  { cn: ['戴森球计划','dyson sphere program'],          en: 'Dyson Sphere Program',            id: '1366540' },
+  { cn: ['缺氧','oxygen not included'],                 en: 'Oxygen Not Included',             id: '457140'  },
+  { cn: ['RimWorld','环形世界','边缘世界'],             en: 'RimWorld',                        id: '294100'  },
+  { cn: ['矮人要塞','dwarf fortress'],                  en: 'Dwarf Fortress',                  id: '975370'  },
+  { cn: ['监狱建筑师','prison architect'],              en: 'Prison Architect',                id: '233450'  },
+  { cn: ['过山车之星','planet coaster'],                en: 'Planet Coaster',                  id: '493340'  },
+  { cn: ['主题医院','theme hospital'],                  en: 'Theme Hospital',                  id: '0'       },
+  { cn: ['双点医院','two point hospital'],              en: 'Two Point Hospital',              id: '535930'  },
+  { cn: ['双点校园','two point campus'],                en: 'Two Point Campus',                id: '1649080' },
+  { cn: ['模拟城市','sim city'],                        en: 'SimCity',                         id: '0'       },
+
+  // ── 策略 / 4X 补充 ─────────────────────────────────────────
+  { cn: ['文明7','civilization 7','civ7'],              en: 'Sid Meier\'s Civilization VII',   id: '1295660' },
+  { cn: ['文明5','civilization 5','civ5'],              en: 'Sid Meier\'s Civilization V',     id: '8930'    },
+  { cn: ['英雄无敌3','heroes of might and magic 3'],    en: 'Heroes of Might and Magic III',   id: '297000'  },
+  { cn: ['英雄无敌','heroes of might and magic'],       en: 'Heroes of Might & Magic',         id: ''        },
+  { cn: ['魔法门英雄无敌7','hmm7'],                     en: 'Might & Magic Heroes VII',        id: '363680'  },
+  { cn: ['星际争霸2','sc2','starcraft 2'],              en: 'StarCraft II',                    id: '0'       },
+  { cn: ['星际争霸','starcraft'],                       en: 'StarCraft',                       id: ''        },
+  { cn: ['魔兽争霸3','wc3','warcraft 3'],               en: 'Warcraft III: Reforged',          id: '0'       },
+  { cn: ['红色警戒','red alert','c&c'],                 en: 'Command & Conquer',               id: ''        },
+  { cn: ['命令与征服','command and conquer'],           en: 'Command & Conquer',               id: ''        },
+  { cn: ['家园','homeworld'],                           en: 'Homeworld',                       id: ''        },
+  { cn: ['家园3','homeworld 3'],                        en: 'Homeworld 3',                     id: '1158310' },
+  { cn: ['无尽太空2','endless space 2'],                en: 'Endless Space 2',                 id: '392110'  },
+  { cn: ['无尽传奇','endless legend'],                  en: 'Endless Legend',                  id: '289130'  },
+  { cn: ['太空统治','galactic civilizations'],          en: 'Galactic Civilizations',          id: ''        },
+  { cn: ['霓虹深渊无限','neon abyss'],                  en: 'Neon Abyss',                      id: '1183680' },
+  { cn: ['全面战争战锤2','total war warhammer 2'],      en: 'Total War: WARHAMMER II',          id: '594570'  },
+  { cn: ['战锤40k太空陆战队2','space marine 2'],        en: 'Warhammer 40,000: Space Marine 2', id: '2183900'},
+  { cn: ['战锤40k','warhammer 40k'],                    en: 'Warhammer 40,000',                id: ''        },
+  { cn: ['XCOM2','xcom 2'],                             en: 'XCOM 2',                          id: '268500'  },
+  { cn: ['XCOM','xcom'],                                en: 'XCOM',                            id: ''        },
+  { cn: ['火焰纹章风花雪月','fire emblem three houses'], en: 'Fire Emblem: Three Houses',       id: '0'       },
+  { cn: ['火焰纹章','fire emblem'],                     en: 'Fire Emblem',                     id: ''        },
+  { cn: ['异度装甲2','xenogears'],                      en: 'Xenogears',                       id: ''        },
+  { cn: ['幸运儿','lucky tower'],                       en: 'Lucky Tower Ultimate',            id: '1433360' },
+  { cn: ['into the breach','以入侵'],                   en: 'Into the Breach',                 id: '590380'  },
+  { cn: ['飞越13号房','a short hike'],                  en: 'A Short Hike',                    id: '1055540' },
+
+  // ── 体育 / 赛车补充 ────────────────────────────────────────
+  { cn: ['FIFA 23','fifa23'],                            en: 'EA SPORTS FIFA 23',               id: '1811260' },
+  { cn: ['FC 24','ea fc 24'],                            en: 'EA SPORTS FC 24',                 id: '2195250' },
+  { cn: ['FC 25','ea fc 25'],                            en: 'EA SPORTS FC 25',                 id: '2669320' },
+  { cn: ['PES','实况足球','eFootball'],                  en: 'eFootball',                       id: '1665460' },
+  { cn: ['NBA 2K25'],                                    en: 'NBA 2K25',                        id: '3148460' },
+  { cn: ['NBA 2K24'],                                    en: 'NBA 2K24',                        id: '2338770' },
+  { cn: ['NBA 2K','nba2k'],                              en: 'NBA 2K',                          id: ''        },
+  { cn: ['赛车计划3','project cars 3'],                  en: 'Project CARS 3',                  id: '1259600' },
+  { cn: ['赛车计划2','project cars 2'],                  en: 'Project CARS 2',                  id: '378860'  },
+  { cn: ['赛车计划','project cars'],                     en: 'Project CARS',                    id: ''        },
+  { cn: ['assetto corsa竞技版','acc'],                   en: 'Assetto Corsa Competizione',      id: '805550'  },
+  { cn: ['assetto corsa','神力科莎'],                    en: 'Assetto Corsa',                   id: '244210'  },
+  { cn: ['欧洲卡车模拟2','ets2'],                        en: 'Euro Truck Simulator 2',          id: '227300'  },
+  { cn: ['美国卡车模拟','ats'],                          en: 'American Truck Simulator',        id: '270880'  },
+  { cn: ['飞行模拟器2024','msfs 2024'],                  en: 'Microsoft Flight Simulator 2024', id: '2537590' },
+  { cn: ['飞行模拟器2020','msfs 2020','msfs'],           en: 'Microsoft Flight Simulator',      id: '1250410' },
+  { cn: ['飞行模拟器','flight simulator'],               en: 'Microsoft Flight Simulator',      id: ''        },
+  { cn: ['f1 24','f1 2024'],                             en: 'F1 24',                           id: '2488620' },
+  { cn: ['f1','formula 1'],                              en: 'F1',                              id: ''        },
+  { cn: ['战地风云','wrc'],                              en: 'WRC',                             id: ''        },
+  { cn: ['尘埃','dirt'],                                 en: 'DiRT',                            id: ''        },
+
+  // ── 独立 / Roguelike 补充 ──────────────────────────────────
+  { cn: ['以撒的结合胎衣','binding of isaac afterbirth'],en: 'The Binding of Isaac: Afterbirth+',id: '250900' },
+  { cn: ['循环英雄','loop hero'],                        en: 'Loop Hero',                       id: '1282730' },
+  { cn: ['月圆之夜','night of the full moon'],            en: 'Night of the Full Moon',          id: '0'       },
+  { cn: ['矿石流','mindustry'],                          en: 'Mindustry',                       id: '1127400' },
+  { cn: ['深海迷航零下','subnautica below zero'],        en: 'Subnautica: Below Zero',          id: '848450'  },
+  { cn: ['星际拓荒','outer wilds'],                      en: 'Outer Wilds',                     id: '753640'  },
+  { cn: ['请出示证件','papers please'],                  en: 'Papers, Please',                  id: '239030'  },
+  { cn: ['人力资源机器','human resource machine'],       en: 'Human Resource Machine',          id: '375820'  },
+  { cn: ['旅行青蛙','travel frog'],                      en: 'Travel Frog',                     id: '0'       },
+  { cn: ['极乐迪斯科','disco elysium'],                  en: 'Disco Elysium',                   id: '632470'  },
+  { cn: ['极度恐慌2','fear 2'],                          en: 'F.E.A.R. 2',                      id: '16450'   },
+  { cn: ['空洞武士','hollow knight'],                    en: 'Hollow Knight',                   id: '367520'  },
+  { cn: ['奥日精灵与萤火意志','ori will of the wisps'],  en: 'Ori and the Will of the Wisps',   id: '1057090' },
+  { cn: ['奥日精灵与盲目森林','ori blind forest'],       en: 'Ori and the Blind Forest',        id: '387290'  },
+  { cn: ['奥日精灵','ori'],                              en: 'Ori',                             id: ''        },
+  { cn: ['铲子骑士','shovel knight'],                    en: 'Shovel Knight',                   id: '250760'  },
+  { cn: ['空洞之魂','hollow soul'],                      en: 'Hollow Soul',                     id: ''        },
+  { cn: ['咖波','cuphead'],                              en: 'Cuphead',                         id: '268910'  },
+  { cn: ['茶杯头','cuphead'],                            en: 'Cuphead',                         id: '268910'  },
+  { cn: ['超级肉肉哥','super meat boy'],                 en: 'Super Meat Boy',                  id: '40800'   },
+  { cn: ['蹦跳冒险','a hat in time'],                    en: 'A Hat in Time',                   id: '253230'  },
+  { cn: ['帽子人in time','a hat in time'],               en: 'A Hat in Time',                   id: '253230'  },
+  { cn: ['小小噩梦','little nightmares'],                en: 'Little Nightmares',               id: '424840'  },
+  { cn: ['小小噩梦2','little nightmares 2'],             en: 'Little Nightmares II',            id: '860510'  },
+  { cn: ['地狱边境','limbo'],                            en: 'LIMBO',                           id: '48000'   },
+  { cn: ['内部','inside'],                               en: 'INSIDE',                          id: '304430'  },
+  { cn: ['inside游戏'],                                  en: 'INSIDE',                          id: '304430'  },
+  { cn: ['地精工程师','goblin engineers'],               en: 'Baba Is You',                     id: '736260'  },
+  { cn: ['baba is you','baba就是你'],                    en: 'Baba Is You',                     id: '736260'  },
+  { cn: ['见证者','the witness'],                        en: 'The Witness',                     id: '210970'  },
+  { cn: ['费兹','fez'],                                  en: 'FEZ',                             id: '224760'  },
+  { cn: ['旋转迷宫','antichamber'],                      en: 'Antichamber',                     id: '219890'  },
+  { cn: ['漫漫长夜','the long dark'],                    en: 'The Long Dark',                   id: '305620'  },
+  { cn: ['This War of Mine','战争的我'],                 en: 'This War of Mine',                id: '282070'  },
+  { cn: ['冬日计划','winter survival'],                  en: 'Winter Survival',                 id: '1950680' },
+  { cn: ['螺旋骑士','spiral knights'],                   en: 'Spiral Knights',                  id: '99900'   },
+  { cn: ['挺进地牢','enter the gungeon'],                en: 'Enter the Gungeon',               id: '311690'  },
+  { cn: ['以撒','isaac'],                                en: 'The Binding of Isaac',            id: ''        },
+  { cn: ['枪火兄弟','gunfire reborn'],                   en: 'Gunfire Reborn',                  id: '1217060' },
+  { cn: ['土豆兄弟','brotato'],                          en: 'Brotato',                         id: '1942280' },
+  { cn: ['吸血鬼幸存者','vampire survivors'],            en: 'Vampire Survivors',               id: '1794680' },
+  { cn: ['幸存者','survivors'],                          en: 'Survivors',                       id: ''        },
+  { cn: ['弓箭传说','archvale'],                         en: 'Archvale',                        id: '1296360' },
+  { cn: ['深渊','abyss'],                                en: 'Abyss',                           id: ''        },
+  { cn: ['重生细胞','dead cells'],                       en: 'Dead Cells',                      id: '588650'  },
+  { cn: ['废墟图书馆','library of ruina'],               en: 'Library Of Ruina',                id: '1256670' },
+  { cn: ['边狱公司','lobotomy corporation'],             en: 'Lobotomy Corporation',            id: '568220'  },
+  { cn: ['皮影传','rain world'],                         en: 'Rain World',                      id: '312520'  },
+  { cn: ['雨天世界','rain world'],                       en: 'Rain World',                      id: '312520'  },
+  { cn: ['裂谷','rift'],                                 en: 'Rift',                            id: ''        },
+  { cn: ['黑帝斯','hades'],                              en: 'Hades',                           id: '1145360' },
+  { cn: ['月下の夜想曲','月下夜想曲'],                   en: 'Castlevania: Symphony of the Night',id: '0'     },
+  { cn: ['空洞武士丝之歌'],                              en: 'Hollow Knight: Silksong',         id: '1030300' },
+
+  // ── 多人 / 社交 补充 ──────────────────────────────────────
+  { cn: ['Among Us','在我们之中','我们当中'],            en: 'Among Us',                        id: '945360'  },
+  { cn: ['鹅鹅鹅','untitled goose game'],                en: 'Untitled Goose Game',             id: '837470'  },
+  { cn: ['胡闹搬家','moving out'],                      en: 'Moving Out',                      id: '996770'  },
+  { cn: ['胡闹厨房','overcooked'],                       en: 'Overcooked',                      id: ''        },
+  { cn: ['分手厨房','tools up'],                         en: 'Tools Up!',                       id: '1003280' },
+  { cn: ['Pummel Party','暴打派对'],                     en: 'Pummel Party',                    id: '880940'  },
+  { cn: ['马里奥赛车','mario kart'],                     en: 'Mario Kart',                      id: '0'       },
+  { cn: ['超级马里奥派对','mario party'],                en: 'Mario Party',                     id: '0'       },
+  { cn: ['任天堂明星大乱斗','smash bros'],               en: 'Super Smash Bros.',               id: '0'       },
+  { cn: ['分裂细胞','splinter cell'],                    en: 'Tom Clancy\'s Splinter Cell',     id: ''        },
+  { cn: ['一起开火','totally accurate battle simulator','tabs'],en:'Totally Accurate Battle Simulator',id:'508440'},
+  { cn: ['人类','humans'],                               en: 'Humankind',                       id: '1124300' },
+  { cn: ['人类一败涂地','human fall flat'],              en: 'Human: Fall Flat',                id: '477160'  },
+  { cn: ['分手模拟器','break up simulator'],             en: 'Breakup Simulator',               id: ''        },
+  { cn: ['内鬼','among us'],                             en: 'Among Us',                        id: '945360'  },
+  { cn: ['鱿鱼游戏','squid game'],                       en: 'Squid Game: The Trials',          id: '0'       },
+  { cn: ['大富翁','monopoly'],                           en: 'Monopoly Plus',                   id: '444880'  },
+  { cn: ['弹弹堂','warfrog'],                            en: 'WarFrog',                         id: ''        },
+
+  // ── 模拟经营补充 ───────────────────────────────────────────
+  { cn: ['游戏开发大亨','game dev tycoon'],              en: 'Game Dev Tycoon',                 id: '239820'  },
+  { cn: ['游戏开发模拟','game dev story'],               en: 'Game Dev Story',                  id: '0'       },
+  { cn: ['咖啡厅老板','espresso tycoon'],                en: 'Espresso Tycoon',                 id: '1453290' },
+  { cn: ['糕点模拟器','bakery simulator'],               en: 'Bakery Simulator',                id: '1607490' },
+  { cn: ['料理模拟器','cooking simulator'],              en: 'Cooking Simulator',               id: '641990'  },
+  { cn: ['超市模拟器','supermarket simulator'],          en: 'Supermarket Simulator',           id: '2670630' },
+  { cn: ['加油站模拟器','gas station simulator'],        en: 'Gas Station Simulator',           id: '1154130' },
+  { cn: ['房产达人','house flipper 2'],                  en: 'House Flipper 2',                 id: '1580260' },
+  { cn: ['房产翻新','house flipper'],                    en: 'House Flipper',                   id: ''        },
+  { cn: ['汽车修理工模拟器','car mechanic simulator'],   en: 'Car Mechanic Simulator',          id: ''        },
+  { cn: ['汽修模拟器2021','car mechanic 2021'],          en: 'Car Mechanic Simulator 2021',     id: '1190000' },
+  { cn: ['power wash simulator','高压水枪模拟'],         en: 'PowerWash Simulator',             id: '1290000' },
+  { cn: ['动力水洗模拟','powerwash simulator'],          en: 'PowerWash Simulator',             id: '1290000' },
+  { cn: ['节奏光剑','beat saber'],                       en: 'Beat Saber',                      id: '620980'  },
+  { cn: ['铁路帝国2','railway empire 2'],                en: 'Railway Empire 2',                id: '1811140' },
+  { cn: ['铁路帝国','railway empire'],                   en: 'Railway Empire',                  id: ''        },
+  { cn: ['航空大亨','airline tycoon'],                   en: 'Airline Tycoon',                  id: ''        },
+
+  // ── 国产游戏补充 ───────────────────────────────────────────
+  { cn: ['太吾绘卷'],                                    en: 'The Scroll Of Taiwu',             id: '838350'  },
+  { cn: ['鬼谷八荒'],                                    en: 'Tale of Immortal',                id: '1468810' },
+  { cn: ['了不起的修仙模拟器','修仙模拟'],               en: 'The Immortal Mayor',              id: '1464680' },
+  { cn: ['仙剑奇侠传7','仙剑7'],                         en: 'Chinese Paladin: Sword and Fairy 7',id:'1325030'},
+  { cn: ['仙剑奇侠传','仙剑'],                           en: 'Chinese Paladin',                 id: ''        },
+  { cn: ['古剑奇谭3','古剑3'],                           en: 'Sword and Fairy 6',               id: ''        },
+  { cn: ['三国志战略版'],                                en: 'Three Kingdoms',                  id: ''        },
+  { cn: ['隐形守护者'],                                  en: 'The Invisible Guardian',          id: '1116010' },
+  { cn: ['烟雨江湖'],                                    en: 'The Way of Wulin',                id: '1470090' },
+  { cn: ['江湖悠悠','烟雨江湖'],                         en: 'The Way of Wulin',                id: '1470090' },
+  { cn: ['部落与弯刀'],                                  en: 'Sands of Salzaar',                id: '1123070' },
+  { cn: ['波西亚时光'],                                  en: 'My Time at Portia',               id: '666140'  },
+  { cn: ['珊迪亚时光','my time at sandrock'],            en: 'My Time at Sandrock',             id: '1084600' },
+  { cn: ['侠客风云传前传'],                              en: 'Legend of Wulin',                 id: '627000'  },
+  { cn: ['金庸群侠传'],                                  en: 'Jin Yong Heroes',                 id: '0'       },
+  { cn: ['火山的女儿'],                                  en: 'Volcano Princess',                id: '1867510' },
+  { cn: ['了不起的修仙模拟器'],                          en: 'The Immortal Mayor',              id: '1464680' },
+  { cn: ['中国式家长'],                                  en: 'Chinese Parents',                 id: '736190'  },
+  { cn: ['活侠传'],                                      en: 'Wandering Sword',                 id: '2074660' },
+  { cn: ['暖雪'],                                        en: 'Warm Snow',                       id: '1702650' },
+  { cn: ['斩妖行'],                                      en: 'Skul: The Hero Slayer',           id: ''        },
+  { cn: ['枪火重生','gunfire reborn'],                   en: 'Gunfire Reborn',                  id: '1217060' },
+  { cn: ['戴隐形眼镜的猫','dyson sphere'],               en: 'Dyson Sphere Program',            id: '1366540' },
+  { cn: ['远征军','expeditions rome'],                   en: 'Expeditions: Rome',               id: '1453320' },
+];
+
+// 从本地数据库查找游戏（精确/模糊匹配）
+// 匹配优先级：
+//   1. 精确匹配（输入词 === 关键词）
+//   2. 模糊匹配-输入包含关键词（取最长关键词的条目，避免"生化危机"被"生化危机8"抢先）
+//   3. 模糊匹配-关键词包含输入
+function findInLocalDB(query) {
+  const q = query.toLowerCase().trim();
+
+  // 1. 精确匹配
+  for (const game of CN_GAME_DB) {
+    if (game.cn.some(k => k.toLowerCase() === q)) return game;
+  }
+
+  // 2. 模糊匹配：q 包含某个关键词
+  //    同时匹配多条时，取关键词长度最长的（最具体的），如搜"生化危机4重制"命中"生化危机4重制"而非"生化危机"
+  let bestFuzzy = null;
+  let bestKeyLen = 0;
+  for (const game of CN_GAME_DB) {
+    for (const k of game.cn) {
+      const kl = k.toLowerCase();
+      if (q.includes(kl) && kl.length > bestKeyLen) {
+        bestKeyLen = kl.length;
+        bestFuzzy = game;
+      }
+    }
+  }
+  if (bestFuzzy) return bestFuzzy;
+
+  // 3. 模糊匹配：某关键词包含 q（输入词是关键词的子串）
+  for (const game of CN_GAME_DB) {
+    if (game.cn.some(k => k.toLowerCase().includes(q))) return game;
+  }
+
+  return null;
+}
+
+// 将中文查询词转换为英文搜索关键词（兼容旧逻辑）
+function cnToEnSearch(query) {
+  const found = findInLocalDB(query);
+  if (found) return found.en;
+  return null;
+}
+
+// 从本地 DB 找同系列所有有效 AppID 条目
+// seriesEnName: 系列英文名（如 "Resident Evil"），用于前缀过滤
+// 返回 [{appid, name, price:'', tiny:''}] 格式，与搜索结果一致
+function findSeriesFromDB(seriesEnName) {
+  const sLow = seriesEnName.toLowerCase();
+  return CN_GAME_DB
+    .filter(g => g.id && g.id !== '' && g.id !== '0'
+              && g.en.toLowerCase().startsWith(sLow))
+    .map(g => ({ appid: g.id, name: g.en, price: '', tiny: '' }));
+}
+
+// ============================================================
+//  输入预处理：归一化查询词
+// ============================================================
+function normalizeQuery(q) {
+  return q
+    .trim()
+    // 全角数字/字母 → 半角
+    .replace(/[\uFF10-\uFF19]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[\uFF21-\uFF3A]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[\uFF41-\uFF5A]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    // 多余空白合并
+    .replace(/\s+/g, ' ');
+}
+
+// 检测是否包含中文字符
+function hasChinese(s) {
+  return /[\u4e00-\u9fa5]/.test(s);
+}
+
+// ============================================================
+//  相关度评分：query 与 name 的匹配程度（0~100）
+// ============================================================
+function scoreMatch(query, name) {
+  const q = query.toLowerCase().trim();
+  const n = name.toLowerCase().trim();
+  if (n === q) return 100;
+  if (n.startsWith(q)) return 90;
+  if (n.includes(q)) return 75;
+  // 词级别匹配
+  const qWords = q.split(/\s+/).filter(Boolean);
+  const matchedWords = qWords.filter(w => n.includes(w));
+  if (qWords.length && matchedWords.length === qWords.length) return 65;
+  if (qWords.length && matchedWords.length > 0) return 40 + Math.round(30 * matchedWords.length / qWords.length);
+  return 10;
+}
+
+// ============================================================
+//  多源结果合并去重 + 相关度排序
+// ============================================================
+function mergeAndRank(allResults, query) {
+  const map = new Map(); // appid → item
+  let orderIdx = 0;
+  for (const r of allResults) {
+    const id = String(r.appid);
+    if (!id || id === '0') continue;
+    if (!map.has(id)) {
+      map.set(id, { ...r, appid: id, _order: orderIdx++, _score: 0 });
+    } else {
+      // 补充缺失字段
+      const existing = map.get(id);
+      if (!existing.tiny && r.tiny) existing.tiny = r.tiny;
+      if (!existing.price && r.price) existing.price = r.price;
+    }
+  }
+  const items = Array.from(map.values());
+  // 计算相关度分数
+  items.forEach(item => {
+    item._score = Math.max(scoreMatch(query, item.name), item._score);
+  });
+  // 排序：先按相关度（降序），相同分数按出现顺序（升序）
+  items.sort((a, b) => b._score - a._score || a._order - b._order);
+  return items.slice(0, 15);
+}
+
+// ============================================================
+//  Cloudflare Worker 代理搜索（用户自部署，最稳定，国内可用）
+//  仅当 CF_WORKER_URL 已配置时才调用
+// ============================================================
+async function searchViaCFWorker(query) {
+  if (!CF_WORKER_URL) return [];
+  const base = CF_WORKER_URL.replace(/\/$/, '');
+  const url = `${base}/search?term=${encodeURIComponent(query)}&l=schinese&cc=CN`;
+  const resp = await fetch(url, { signal: abortAfter(8000) });
+  if (!resp.ok) throw new Error(`CF Worker HTTP ${resp.status}`);
+  const json = await resp.json();
+  if (!json.items || !json.items.length) return [];
+  return json.items.slice(0, 15).map(item => ({
+    appid: String(item.id),
+    name:  item.name,
+    price: item.price ? (item.price.final_formatted || '') : '免费',
+    tiny:  item.tiny_image || '',
+  }));
+}
+
+async function suggestViaCFWorker(query) {
+  if (!CF_WORKER_URL) return [];
+  const base = CF_WORKER_URL.replace(/\/$/, '');
+  const url = `${base}/suggest?term=${encodeURIComponent(query)}&f=games&cc=CN&l=english`;
+  const resp = await fetch(url, { signal: abortAfter(6000) });
+  if (!resp.ok) return [];
+  const text = await resp.text();
+  // 解析 suggest HTML 片段（与 getSteamSuggestions 逻辑相同）
+  const results = [];
+  const div = document.createElement('div');
+  div.innerHTML = text;
+  div.querySelectorAll('a').forEach(a => {
+    const appidMatch = a.href && a.href.match(/\/app\/(\d+)/);
+    const name = a.querySelector('.match_name')?.textContent?.trim()
+               || a.querySelector('.title')?.textContent?.trim();
+    const tiny = a.querySelector('img')?.src || '';
+    if (name && appidMatch) {
+      results.push({ appid: appidMatch[1], name, price: '', tiny });
+    }
+  });
+  return results.slice(0, 15);
+}
+
+// ============================================================
+//  Steam 官方搜索 API（主要方案，天然支持 CORS）
+// ============================================================
+async function searchViaSteamAPI(query) {
+  const url = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&l=schinese&cc=CN`;
+  const resp = await fetch(url, {
+    signal: abortAfter(8000),
+    headers: { 'Accept': 'application/json' },
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const json = await resp.json();
+  if (!json.items || !json.items.length) return [];
+  return json.items.slice(0, 15).map(item => ({
+    appid: String(item.id),
+    name:  item.name,
+    price: item.price ? (item.price.final_formatted || '') : '免费',
+    tiny:  item.tiny_image || '',
+  }));
+}
+
+// ============================================================
+//  备用方案A：通过 corsproxy.io 包一层访问 Steam API
+// ============================================================
+async function searchViaSteamAPIProxy(query) {
+  const target = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&l=schinese&cc=CN`;
+  for (const proxy of CORS_PROXIES.slice(0, 2)) {
+    try {
+      const url  = proxy + encodeURIComponent(target);
+      const resp = await fetch(url, { signal: abortAfter(8000) });
+      if (!resp.ok) continue;
+      const text = await resp.text();
+      const json = JSON.parse(text);
+      if (!json.items || !json.items.length) continue;
+      return json.items.slice(0, 15).map(item => ({
+        appid: String(item.id),
+        name:  item.name,
+        price: item.price ? (item.price.final_formatted || '') : '免费',
+        tiny:  item.tiny_image || '',
+      }));
+    } catch (e) { /* 继续下一个 */ }
+  }
+  return [];
+}
+
+// ============================================================
+//  备用方案B：SteamDB Instant Search（通过 CORS 代理，避免国内直连被拦截）
+// ============================================================
+async function searchViaSteamDB(query) {
+  const target = `https://steamdb.info/api/v2/search/?q=${encodeURIComponent(query)}&type=game&appidonly=1`;
+  // 先尝试直连，再 fallback 代理
+  const attempts = [
+    () => fetch(target, { signal: abortAfter(5000) }),
+    () => fetch(CORS_PROXIES[0] + encodeURIComponent(target), { signal: abortAfter(8000) }),
+    () => fetch(CORS_PROXIES[1] + encodeURIComponent(target), { signal: abortAfter(8000) }),
+  ];
+  for (const attempt of attempts) {
+    try {
+      const resp = await attempt();
+      if (!resp.ok) continue;
+      const text = await resp.text();
+      const json = JSON.parse(text);
+      if (!json.success || !json.data || !json.data.results) continue;
+      return json.data.results.slice(0, 15).map(r => ({
+        appid: String(r.appid),
+        name:  r.name,
+        price: '',
+        tiny:  r.icon ? `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${r.appid}/${r.icon}.jpg` : '',
+      }));
+    } catch (e) { /* 继续下一个 */ }
+  }
+  return [];
+}
+
+// ============================================================
+//  备用方案C：通过 CORS 代理抓取商店搜索页
+// ============================================================
+async function searchViaProxy(query) {
+  const steamUrl = `https://store.steampowered.com/search/?term=${encodeURIComponent(query)}&l=schinese`;
+  let html = null, lastErr = '';
+  for (let i = 0; i < CORS_PROXIES.length; i++) {
+    currentProxyIdx = i;
+    try {
+      const proxyUrl = CORS_PROXIES[i] + encodeURIComponent(steamUrl);
+      const resp = await fetch(proxyUrl, { signal: abortAfter(10000) });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      html = await resp.text();
+      break;
+    } catch (e) { lastErr = e.message; }
+  }
+  if (!html) throw new Error(lastErr || '所有代理均不可用');
+
+  const parser = new DOMParser();
+  const doc    = parser.parseFromString(html, 'text/html');
+  const items  = doc.querySelectorAll('a[data-ds-appid], #search_resultsRows a.search_result_row');
+  const results = [], seen = new Set();
+
+  items.forEach(el => {
+    let appid = el.dataset.dsAppid || el.dataset.appid;
+    if (!appid) { const m = (el.href||'').match(/\/app\/(\d+)/); if (m) appid = m[1]; }
+    if (!appid) return;
+    const firstId = appid.split(',')[0].trim();
+    if (seen.has(firstId)) return;
+    seen.add(firstId);
+    const name  = el.querySelector('.title,.search_name')?.textContent?.trim() || `AppID ${firstId}`;
+    const price = el.querySelector('.search_price,.discount_final_price')?.textContent?.trim() || '';
+    results.push({ appid: firstId, name, price });
+  });
+  return results.slice(0, 15);
+}
+
+// Steam CDN templates（主 CDN + 备用 CDN）
+const CDN_HOSTS = [
+  'https://cdn.cloudflare.steamstatic.com',
+  'https://cdn.akamai.steamstatic.com',
+  'https://steamcdn-a.akamaihd.net',
+];
+
+function steamImg(appid, file) {
+  return CDN_HOSTS[0] + `/steam/apps/${appid}/${file}`;
+}
+
+
+const ART_TYPES = [
+  // ── 商店页素材 ──
+  {
+    id: 'header',
+    name: '商店头部横幅',
+    desc: '460×215 · 商店页顶部展示图',
+    file: 'header.jpg',
+    url: id => steamImg(id, 'header.jpg'),
+    aspect: '460/215',
+  },
+  {
+    id: 'capsule_616x353',
+    name: '大胶囊图',
+    desc: '616×353 · 商店特色展示区',
+    file: 'capsule_616x353.jpg',
+    url: id => steamImg(id, 'capsule_616x353.jpg'),
+    aspect: '616/353',
+  },
+  {
+    id: 'capsule_sm',
+    name: '小胶囊图',
+    desc: '231×87 · 搜索/列表缩略图',
+    file: 'capsule_231x87.jpg',
+    url: id => steamImg(id, 'capsule_231x87.jpg'),
+    aspect: '231/87',
+  },
+  {
+    id: 'capsule_184x69',
+    name: '迷你胶囊图',
+    desc: '184×69 · 首页推荐条目',
+    file: 'capsule_184x69.jpg',
+    url: id => steamImg(id, 'capsule_184x69.jpg'),
+    aspect: '184/69',
+  },
+  {
+    id: 'page_bg',
+    name: '商店页背景',
+    desc: '1438×810 · 商店详情页背景大图',
+    file: 'page_bg_generated.jpg',
+    url: id => steamImg(id, 'page_bg_generated.jpg'),
+    aspect: '1438/810',
+  },
+  // ── 游戏库素材 ──
+  {
+    id: 'library_600x900',
+    name: '游戏库竖版封面',
+    desc: '600×900 · Steam 游戏库封面（标准）',
+    file: 'library_600x900.jpg',
+    url: id => steamImg(id, 'library_600x900.jpg'),
+    aspect: '600/900',
+  },
+  {
+    id: 'library_600x900_2x',
+    name: '游戏库竖版封面 2x',
+    desc: '1200×1800 · Steam 游戏库封面（高清）',
+    file: 'library_600x900_2x.jpg',
+    url: id => steamImg(id, 'library_600x900_2x.jpg'),
+    aspect: '600/900',
+  },
+  {
+    id: 'library_hero',
+    name: '游戏库英雄横幅',
+    desc: '1920×620 · Steam 库顶部大图（标准）',
+    file: 'library_hero.jpg',
+    url: id => steamImg(id, 'library_hero.jpg'),
+    aspect: '1920/620',
+  },
+  {
+    id: 'library_hero_2x',
+    name: '游戏库英雄横幅 2x',
+    desc: '3840×1240 · Steam 库顶部大图（高清）',
+    file: 'library_hero_2x.jpg',
+    url: id => steamImg(id, 'library_hero_2x.jpg'),
+    aspect: '1920/620',
+  },
+  // ── Logo ──
+  {
+    id: 'logo',
+    name: '游戏 Logo',
+    desc: 'PNG 透明底，用于合成（标准）',
+    file: 'logo.png',
+    url: id => steamImg(id, 'logo.png'),
+    aspect: '16/9',
+  },
+  {
+    id: 'logo_2x',
+    name: '游戏 Logo 2x',
+    desc: 'PNG 透明底，高清 2x 版本',
+    file: 'logo_2x.png',
+    url: id => steamImg(id, 'logo_2x.png'),
+    aspect: '16/9',
+  },
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let selectedAppId   = null;
+let selectedGame    = null;   // { name, appid }
+let selectedArtType = null;   // one of ART_TYPES
+let searchResults   = [];
+
+
+
+
+// ============================================================
+//  STEP 1: SEARCH GAME
+//  逻辑：输入名称 → 联网搜索 AppID → 展示素材图
+// ============================================================
+async function searchGame() {
+  const raw = document.getElementById('gameInput').value;
+  const query = normalizeQuery(raw);
+  if (!query) { setStatus('请先输入游戏名称或 AppID', 'error'); return; }
+
+  // 纯数字 → 直接当 AppID 处理，无需任何搜索
+  if (/^\d{3,10}$/.test(query)) {
+    directLoadByAppId(query, `AppID ${query}`);
+    return;
+  }
+
+  document.getElementById('searchBtn').disabled = true;
+  document.getElementById('searchResultsList').style.display = 'none';
+  document.getElementById('gallerySection').style.display   = 'none';
+  document.getElementById('downloadSection').style.display  = 'none';
+  document.getElementById('diagBox').style.display = 'none';
+  searchResults = [];
+  selectedAppId = null;
+  selectedGame  = null;
+
+  const isCN = hasChinese(query);
+
+  // ── 优先路径：本地数据库命中 ──────────────────────────────────
+  const localMatch = findInLocalDB(query);
+
+  if (localMatch) {
+    if (localMatch.id && localMatch.id !== '' && localMatch.id !== '0') {
+      // ① 精确 AppID → 直接加载，0 网络请求
+      document.getElementById('searchBtn').disabled = false;
+      directLoadByAppId(localMatch.id, localMatch.en);
+      return;
+    }
+
+    if (localMatch.id === '0') {
+      // ② 不在 Steam 的游戏
+      document.getElementById('searchBtn').disabled = false;
+      setStatus(`❌「${localMatch.en}」未在 Steam 上架，无法获取素材图`, 'error');
+      return;
+    }
+
+    // ③ 系列词（id=''）→ 立即展示本地子列表，同时在后台联网补充结果
+    const seriesLocal = findSeriesFromDB(localMatch.en);
+    if (seriesLocal.length > 0) {
+      setStatus(`📚 本地找到「${localMatch.en}」系列 ${seriesLocal.length} 款，正在联网补充更多…`, 'info', true);
+      searchResults = seriesLocal;
+      renderLocalResults(seriesLocal, localMatch.en, query);
+      // 后台联网补充（不阻塞 UI）
+      const enKw = localMatch.en;
+      searchOnline(query, enKw).then(onlineResults => {
+        document.getElementById('searchBtn').disabled = false;
+        if (onlineResults && onlineResults.length) {
+          // 合并：本地的放在线结果里没有的追加进去
+          const merged = mergeAndRank(query, [...onlineResults, ...seriesLocal]);
+          searchResults = merged;
+          setStatus(`✅ 找到 ${merged.length} 个结果，请选择：`, 'ok');
+          renderSearchResults(merged);
+        } else {
+          // 联网失败，用本地结果就好
+          setStatus(`✅ 本地找到「${localMatch.en}」系列 ${seriesLocal.length} 款（联网补充失败），请选择：`, 'ok');
+          renderLocalResults(seriesLocal, localMatch.en, query, true);
+        }
+      });
+      return;
+    }
+    // 系列词但本地没有子条目 → 降级走联网
+  }
+
+  // ── 兜底路径：联网搜索 ────────────────────────────────────────
+  const enKw = isCN ? cnToEnSearch(query) : null;
+  const tipMsg = enKw
+    ? `「${query}」→ 英文关键词「${enKw}」→ 正在搜索 AppID…`
+    : isCN ? '正在搜索（代理访问 Steam 中文商店）…' : '正在搜索 AppID…';
+  setStatus(tipMsg, 'info', true);
+
+  const results = await searchOnline(query, enKw);
+
+  document.getElementById('searchBtn').disabled = false;
+
+  if (results && results.length) {
+    searchResults = results;
+    setStatus(`✅ 找到 ${results.length} 个结果，请选择：`, 'ok');
+    renderSearchResults(results);
+    return;
+  }
+
+  await showNetworkFailTip(query, enKw);
+}
+
+
+function setStatus(msg, type = 'info', showSpinner = false) {
+  const bar = document.getElementById('statusBar');
+  bar.className = type;
+  bar.innerHTML = (showSpinner ? '<span class="spinner"></span>' : '') + `<span>${msg}</span>`;
+}
+
+function clearStatus() {
+  const bar = document.getElementById('statusBar');
+  bar.className = '';
+  bar.style.display = 'none';
+}
+
+function setSize(w, h) {
+  document.getElementById('widthInput').value  = w;
+  document.getElementById('heightInput').value = h;
+}
+
+// Allow Enter key to trigger search
+document.getElementById('gameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchGame();
+});
+
+// 页面加载时，根据 CF Worker 配置状态更新提示
+(function updateCFWorkerStatus() {
+  const tip = document.getElementById('dbStatusTip');
+  const btn = document.getElementById('cfWorkerBtn');
+  if (CF_WORKER_URL) {
+    if (tip) tip.innerHTML = `⚡ <span style="color:#63e2b7;">CF Worker 已配置</span>，搜索将优先走代理通道 · <a href="javascript:void(0)" onclick="configureCFWorker()" style="color:#7cc4f4;">修改</a>`;
+    if (btn) btn.title = `CF Worker 已配置：${CF_WORKER_URL}`;
+    if (btn) btn.style.color = '#63e2b7';
+  } else {
+    if (tip) tip.innerHTML = `💡 搜索游戏名称获取 AppID，或直接输入数字 AppID 跳过搜索 · <a href="javascript:void(0)" onclick="configureCFWorker()" style="color:#f0a030;">⚡ 配置代理提升搜索成功率</a>`;
+  }
+})();
+
+
+
+
+// ============================================================
+//  联网搜索：多源并行 → 等待所有结果 → 合并去重 → 相关度排序
+//  中文输入时同时用英文译名搜（Steam suggest API），大幅提升命中率
+// ============================================================
+
+// Steam 自动补全（suggest）API，返回英文游戏名
+async function getSteamSuggestions(query) {
+  try {
+    const url = `https://store.steampowered.com/search/suggest?term=${encodeURIComponent(query)}&f=games&cc=CN&l=english`;
+    const resp = await fetch(url, { signal: abortAfter(5000) });
+    if (!resp.ok) return [];
+    const text = await resp.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text, 'text/html');
+    const rows = doc.querySelectorAll('a.match');
+    const results = [];
+    rows.forEach(a => {
+      const name = a.querySelector('.match_name')?.textContent?.trim();
+      const appidMatch = (a.href || '').match(/\/app\/(\d+)/);
+      const tiny = a.querySelector('img')?.src || '';
+      if (name && appidMatch) {
+        results.push({ appid: appidMatch[1], name, price: '', tiny });
+      }
+    });
+    return results.slice(0, 15);
+  } catch (e) {
+    return [];
+  }
+}
+
+async function searchOnline(query, hintEnKeyword) {
+  const q = normalizeQuery(query);
+  const isChinese = hasChinese(q);
+
+  // 中文输入：优先用调用方传入的英文名（来自本地数据库），否则再内部查映射表
+  const enKeyword = hintEnKeyword || (isChinese ? cnToEnSearch(q) : null);
+
+  // 构建搜索任务列表
+  const tasks = [];
+
+  // ── 优先：Cloudflare Worker（用户自部署，国内最稳）──────────
+  if (CF_WORKER_URL) {
+    const workerArg = (isChinese && enKeyword) ? enKeyword : q;
+    tasks.push({ fn: searchViaCFWorker,  label: 'CFWorker',        arg: workerArg });
+    tasks.push({ fn: suggestViaCFWorker, label: 'CFWorker-Suggest', arg: workerArg });
+    if (isChinese && enKeyword) {
+      // 中文词也走一遍，双管齐下
+      tasks.push({ fn: searchViaCFWorker, label: 'CFWorker-ZH', arg: q });
+    }
+  }
+
+  if (isChinese) {
+    if (enKeyword) {
+      // 有映射：优先用英文词走 Steam API（最准确），同时用中文走代理商店页
+      tasks.push({ fn: searchViaSteamAPI,      label: 'SteamAPI-EN',    arg: enKeyword });
+      tasks.push({ fn: searchViaSteamDB,       label: 'SteamDB-EN',     arg: enKeyword });
+      tasks.push({ fn: searchViaSteamAPIProxy, label: 'ProxyAPI-EN',    arg: enKeyword });
+      tasks.push({ fn: searchViaProxy,         label: 'ProxyScrape-ZH', arg: q });
+      tasks.push({ fn: getSteamSuggestions,    label: 'Suggest-EN',     arg: enKeyword });
+    } else {
+      // 无映射：Steam 官方 API 实际上也能处理中文（推荐先跑，无需代理，最稳定）
+      tasks.push({ fn: searchViaSteamAPI,      label: 'SteamAPI-ZH',    arg: q });
+      tasks.push({ fn: getSteamSuggestions,    label: 'Suggest-ZH',     arg: q });
+      tasks.push({ fn: searchViaProxy,         label: 'ProxyScrape-ZH', arg: q });
+      tasks.push({ fn: searchViaSteamDB,       label: 'SteamDB-ZH',     arg: q });
+      tasks.push({ fn: searchViaSteamAPIProxy, label: 'ProxyAPI-ZH',    arg: q });
+      // 用 Suggest 拿到第一条英文名，再追加 API 精确搜索
+      tasks.push({ fn: async (query) => {
+        const suggs = await getSteamSuggestions(query);
+        if (!suggs.length) return [];
+        const enName = suggs[0].name;
+        const extra = await searchViaSteamAPI(enName).catch(() => []);
+        return [...suggs, ...extra];
+      }, label: 'Suggest+API-ZH', arg: q });
+    }
+  } else {
+    // 英文/数字混合：全部方案并行
+    tasks.push({ fn: searchViaSteamAPI,      label: 'SteamAPI',    arg: q });
+    tasks.push({ fn: searchViaSteamDB,       label: 'SteamDB',     arg: q });
+    tasks.push({ fn: searchViaSteamAPIProxy, label: 'ProxyAPI',    arg: q });
+    tasks.push({ fn: getSteamSuggestions,    label: 'Suggest',     arg: q });
+    tasks.push({ fn: searchViaProxy,         label: 'ProxyScrape', arg: q });
+  }
+
+  // 带超时保护执行
+  function safeRun({ fn, label, arg }) {
+    return fn(arg)
+      .then(r => { console.log(`[${label}] ${(r||[]).length} 条`); return r || []; })
+      .catch(e => { console.warn(`[${label}] 失败:`, e.message); return []; });
+  }
+
+  const allPromises = tasks.map(safeRun);
+
+  // 实时进度：任意通道有结果时更新状态栏
+  let liveCount = 0;
+  allPromises.forEach(p => p.then(r => {
+    if (r.length) {
+      liveCount += r.length;
+      const bar = document.getElementById('statusBar');
+      if (bar && bar.className === 'info') {
+        const baseMsg = enKeyword
+          ? `「${query}」→「${enKeyword}」→ 已找到 ${liveCount} 个结果，继续搜索中…`
+          : `已找到 ${liveCount} 个结果，继续搜索中…`;
+        bar.innerHTML = '<span class="spinner"></span><span>' + baseMsg + '</span>';
+      }
+    }
+  }));
+
+  // 策略：最多等 8 秒，所有通道完成就提前返回，超时则用已有结果
+  const collected = await Promise.race([
+    Promise.all(allPromises),
+    new Promise(resolve => setTimeout(() => {
+      Promise.allSettled(allPromises).then(settled =>
+        resolve(settled.map(r => r.status === 'fulfilled' ? r.value : []))
+      );
+    }, 8000))
+  ]);
+
+  const finalList = (collected || []).flat();
+  if (!finalList.length) return [];
+  return mergeAndRank(finalList, enKeyword || q);
+}
+
+// 所有搜索方案均失败时，显示帮助提示（内嵌 AppID 输入）
+async function showNetworkFailTip(query, enKeyword) {
+  _lastFailQuery = query;  // 记录失败查询词，供引导卡片的 SteamDB 按钮使用
+  // 诊断：测试 CDN 是否可访问
+  let cdnOk = false;
+  try {
+    await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(true);
+      img.onerror = () => rej(false);
+      img.src = CDN_HOSTS[0] + '/steam/apps/578080/capsule_231x87.jpg?' + Date.now();
+      setTimeout(() => rej(false), 3000);
+    });
+    cdnOk = true;
+  } catch (e) {}
+
+  const isCN = hasChinese(query);
+  // enKeyword 由调用方传入（中文→英文映射结果），此处直接使用
+  const enKw = enKeyword || null;
+
+  // 构建原因说明
+  let reasonHtml = '';
+  if (isCN && !enKw) {
+    reasonHtml = `<b>为什么搜不到？</b> Steam 官方搜索 API <b>不支持中文检索</b>，且当前游戏名称「${escapeHtml(query)}」暂无内置英文映射，代理通道也未能返回结果。`;
+  } else if (isCN && enKw) {
+    reasonHtml = `<b>为什么搜不到？</b> 已将「${escapeHtml(query)}」转为英文关键词「${escapeHtml(enKw)}」搜索，但所有搜索通道均未返回结果，可能是网络受限或游戏较为冷门。`;
+  } else {
+    reasonHtml = `<b>为什么搜不到？</b> Steam 搜索 API 及所有代理通道均无法连接，可能是网络受限（需要代理/梯子），或该游戏在 Steam 商店不存在。`;
+  }
+
+  // CDN 状态提示
+  const cdnStatusHtml = cdnOk
+    ? `<div class="sfg-cdn-status sfg-cdn-ok">✅ Steam 图片 CDN 可访问 — 输入 AppID 后可正常加载素材图</div>`
+    : `<div class="sfg-cdn-status sfg-cdn-err">❌ Steam CDN 也无法访问 — 需开启全局代理（梯子）后再使用</div>`;
+
+  // 状态栏简要提示
+  setStatus(`未找到「${escapeHtml(query)}」的搜索结果，请查看下方引导手动输入 AppID`, 'error');
+
+  // 引导卡片
+  const el = document.getElementById('searchResultsList');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="search-fail-guide">
+      <div class="sfg-header">
+        <div class="sfg-icon">🔍</div>
+        <div>
+          <div class="sfg-title">未能直接搜索到结果，请手动查询 AppID</div>
+          <div class="sfg-subtitle">${escapeHtml(query)} · 搜索结果为空</div>
+        </div>
+      </div>
+      <div class="sfg-body">
+
+        <div class="sfg-reason">${reasonHtml}</div>
+
+        <div style="margin-bottom:10px;font-size:.82rem;font-weight:600;color:var(--text);">📋 如何找到正确的 AppID？按以下步骤操作：</div>
+        <div class="sfg-steps">
+          <div class="sfg-step">
+            <div class="sfg-step-num">1</div>
+            <div>点击下方按钮，前往 <b>SteamDB</b> 搜索游戏（支持中文名称搜索，准确率高）</div>
+          </div>
+          <div class="sfg-step">
+            <div class="sfg-step-num">2</div>
+            <div>在搜索结果列表中找到目标游戏，<b>AppID 就是游戏页面 URL 中的数字</b>，例如 <code style="background:rgba(255,255,255,.1);padding:1px 6px;border-radius:4px;font-family:Consolas,monospace;">steamdb.info/app/<b style="color:#ffcc80;">578080</b>/</code></div>
+          </div>
+          <div class="sfg-step">
+            <div class="sfg-step-num">3</div>
+            <div>复制 AppID，回到此页面，粘贴到下方输入框，点击 <b>「加载」</b> 即可</div>
+          </div>
+        </div>
+
+        <button class="sfg-cta" id="sfgSteamdbBtn" onclick="openSteamDBFromGuide(this)">
+          🌐 前往 SteamDB 搜索「${escapeHtml(enKw || query)}」↗${enKw && enKw !== query ? `<span style="font-size:.75rem;opacity:.75;margin-left:6px;">（英文：${escapeHtml(enKw)}）</span>` : isCN ? '<span style="font-size:.75rem;opacity:.75;margin-left:6px;">（点击自动转英文）</span>' : ''}
+        </button>
+
+        <div class="sfg-appid-input-row">
+          <label>🔢 粘贴 AppID：</label>
+          <input type="text" id="manualAppIdInput" placeholder="例如：578080" inputmode="numeric"
+            onkeydown="if(event.key==='Enter') applyManualAppId()" />
+          <button class="btn btn-primary" style="padding:8px 16px;font-size:.85rem;" onclick="applyManualAppId()">加载素材图</button>
+        </div>
+
+        ${cdnStatusHtml}
+
+        <div class="sfg-quick-games">
+          <h4>💡 也可从常用游戏中快速选择（无需 AppID）：</h4>
+          <div class="quick-btns">
+            ${[
+              ['578080','绝地求生 PUBG'],['730','CS2'],['1091500','赛博朋克2077'],
+              ['2358720','黑神话：悟空'],['1245620','艾尔登法环'],['271590','GTA5'],
+              ['1086940','英灵神殿'],['440','Team Fortress 2'],['570','Dota 2'],
+              ['252490','Rust'],['413150','星露谷物语'],['1222670','幻兽帕鲁'],
+            ].map(([id,name]) => `
+              <button class="preset-btn" style="padding:6px 12px;font-size:.78rem;" onclick="quickLoad('${id}','${escapeHtml(name)}')">
+                ${escapeHtml(name)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  // 自动聚焦手动输入框
+  setTimeout(() => document.getElementById('manualAppIdInput')?.focus(), 100);
+}
+
+// ============================================================
+//  将中文/中英混合词转换为英文（用于 SteamDB 跳转）
+//  优先级：① 本地映射表（0网络）② Google Translate ③ MyMemory ④ 原词
+// ============================================================
+async function translateToEnglish(query) {
+  if (!hasChinese(query)) return query;
+
+  // ① 本地映射表
+  const mapped = cnToEnSearch(query);
+  if (mapped) return mapped;
+
+  // ② Google Translate 非官方接口（无需 Key，国内可能被拦截）
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t&q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, { signal: abortAfter(4000) });
+    if (res.ok) {
+      const data = await res.json();
+      const translated = data?.[0]?.map(s => s?.[0]).filter(Boolean).join('').trim();
+      if (translated && translated !== query && !/[\u4e00-\u9fa5]/.test(translated)) return translated;
+    }
+  } catch (_) {}
+
+  // ③ MyMemory 免费翻译接口（备用，通常国内可访问）
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(query)}&langpair=zh|en`;
+    const res = await fetch(url, { signal: abortAfter(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      const translated = data?.responseData?.translatedText?.trim();
+      if (translated && translated !== query && !/[\u4e00-\u9fa5]/.test(translated)
+          && data?.responseStatus === 200) {
+        return translated;
+      }
+    }
+  } catch (_) {}
+
+  // ④ fallback：返回原词（SteamDB 本身也支持中文搜索）
+  return query;
+}
+
+// ============================================================
+//  SteamDB 搜索按钮点击处理
+// ============================================================
+let _lastFailQuery = '';   // 搜索失败时保存当时的查询词，供引导卡片使用
+
+async function openSteamDB() {
+  const raw = (document.getElementById('gameInput')?.value || '').trim();
+  if (!raw) {
+    setStatus('请先输入游戏名称', 'error');
+    return;
+  }
+  const btn = document.getElementById('steamdbBtn');
+  const origHtml = btn.innerHTML;
+  btn.classList.add('loading');
+  btn.disabled = true;
+  btn.innerHTML = '翻译中…';
+  try {
+    const enQuery = await translateToEnglish(normalizeQuery(raw));
+    const url = `https://www.steamdb.info/search/?a=app&q=${encodeURIComponent(enQuery)}`;
+    window.open(url, '_blank');
+    if (hasChinese(raw) && enQuery !== raw) {
+      setStatus(`🌐 已用英文「${enQuery}」在 SteamDB 中搜索`, 'ok');
+    }
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+// 引导卡片里的 SteamDB 按钮（搜索失败后显示）
+async function openSteamDBFromGuide(btn) {
+  const query = _lastFailQuery || (document.getElementById('gameInput')?.value || '').trim();
+  if (!query) return;
+  const origHtml = btn.innerHTML;
+  btn.classList.add('loading');
+  btn.disabled = true;
+  btn.innerHTML = '🌐 正在翻译，稍候…';
+  try {
+    const enQuery = await translateToEnglish(normalizeQuery(query));
+    const url = `https://www.steamdb.info/search/?a=app&q=${encodeURIComponent(enQuery)}`;
+    window.open(url, '_blank');
+    // 更新按钮显示翻译结果
+    if (hasChinese(query) && enQuery !== query) {
+      btn.innerHTML = `🌐 已在 SteamDB 搜索「${escapeHtml(enQuery)}」↗ <span style="font-size:.75rem;opacity:.7">（英文搜索）</span>`;
+    } else {
+      btn.innerHTML = origHtml;
+    }
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  } catch (_) {
+    btn.innerHTML = origHtml;
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+function applyManualAppId() {
+  const raw = (document.getElementById('manualAppIdInput')?.value || '').trim();
+  if (!raw) { return; }
+  const cleaned = raw.replace(/\D/g, '');
+  if (!cleaned || cleaned.length < 3) {
+    setStatus('请输入有效的 AppID（纯数字，至少 3 位）', 'error');
+    return;
+  }
+  document.getElementById('gameInput').value = cleaned;
+  directLoadByAppId(cleaned, `AppID ${cleaned}`);
+}
+
+// 渲染本地数据库的系列结果列表（即时展示，无需网络）
+// seriesName: 系列英文名；origQuery: 用户原始输入；networkDone: 联网已完成（失败）
+function renderLocalResults(results, seriesName, origQuery, networkDone = false) {
+  const container = document.getElementById('searchResultsList');
+  container.style.display = 'block';
+  const headerNote = networkDone
+    ? `<span style="color:var(--muted);font-size:.75rem;margin-left:6px;">（联网补充失败，仅显示本地数据）</span>`
+    : `<span style="color:var(--muted);font-size:.75rem;margin-left:6px;"><span class="spinner" style="display:inline-block;width:10px;height:10px;border:1.5px solid transparent;border-top-color:#7cc4f4;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:4px;"></span>联网补充中…</span>`;
+  container.innerHTML = `
+    <h3>🎮 「${escapeHtml(seriesName)}」系列 · ${results.length} 款 · 点击选择${headerNote}</h3>
+    <div class="result-items" id="resultItemsBox"></div>
+  `;
+  const box = document.getElementById('resultItemsBox');
+  results.forEach((r, i) => {
+    const thumbUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.appid}/capsule_231x87.jpg`;
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    div.dataset.idx = i;
+    div.innerHTML = `
+      <img src="${thumbUrl}" alt="" loading="lazy" onerror="this.style.display='none'" />
+      <div class="ri-info">
+        <div class="ri-name">${escapeHtml(r.name)}</div>
+        <div class="ri-meta"><span class="ri-appid-badge">AppID: ${r.appid}</span></div>
+      </div>
+      <div class="ri-check">✓</div>
+    `;
+    div.addEventListener('click', () => selectGame(r, div));
+    box.appendChild(div);
+  });
+}
+
+function renderSearchResults(results) {
+  const container = document.getElementById('searchResultsList');
+  container.style.display = 'block';
+  container.innerHTML = `<h3>🎮 找到 ${results.length} 个结果 · 点击选择</h3><div class="result-items" id="resultItemsBox"></div>`;
+  const box = document.getElementById('resultItemsBox');
+
+  results.forEach((r, i) => {
+    const thumbUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.appid}/capsule_231x87.jpg`;
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    div.dataset.idx = i;
+    div.innerHTML = `
+      <img src="${thumbUrl}" alt="" loading="lazy" onerror="this.style.display='none'" />
+      <div class="ri-info">
+        <div class="ri-name">${escapeHtml(r.name)}</div>
+        <div class="ri-meta">
+          <span class="ri-appid-badge">AppID: ${r.appid}</span>${r.price ? `<span class="ri-price">${escapeHtml(r.price)}</span>` : ''}
+        </div>
+      </div>
+      <div class="ri-check">✓</div>
+    `;
+    div.addEventListener('click', () => selectGame(r, div));
+    box.appendChild(div);
+  });
+}
+
+// 直接用 AppID 加载（跳过搜索），用于本地库命中 / 网络受限时的兜底
+function directLoadByAppId(appid, name, seriesKeyword) {
+  document.getElementById('searchResultsList').style.display = 'none';
+  document.getElementById('gallerySection').style.display   = 'none';
+  document.getElementById('downloadSection').style.display  = 'none';
+  setStatus(`✅ 直接加载 AppID ${appid} 的素材图`, 'ok');
+  const game = { appid, name, seriesKeyword };
+  selectedGame  = game;
+  selectedAppId = appid;
+  loadGallery(game);
+}
+
+// 由「搜索系列其他作品」按钮触发，用英文关键词走联网搜索展示完整列表
+async function searchSeries(enKeyword) {
+  document.getElementById('gameInput').value = enKeyword;
+  document.getElementById('gallerySection').style.display = 'none';
+  document.getElementById('downloadSection').style.display = 'none';
+  document.getElementById('searchResultsList').style.display = 'none';
+  setStatus(`正在搜索「${enKeyword}」系列…`, 'info', true);
+  document.getElementById('searchBtn').disabled = true;
+
+  const results = await searchOnline(enKeyword, enKeyword);
+  document.getElementById('searchBtn').disabled = false;
+  if (results && results.length) {
+    searchResults = results;
+    setStatus(`✅ 找到 ${results.length} 个结果，请选择：`, 'ok');
+    renderSearchResults(results);
+  } else {
+    setStatus(`⚠️ 未搜到「${enKeyword}」相关结果，请检查网络`, 'error');
+  }
+}
+
+function selectGame(game, el) {
+  // Update UI selection
+  document.querySelectorAll('.result-item').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+
+  selectedGame  = game;
+  selectedAppId = game.appid;
+
+  // Show gallery
+  loadGallery(game);
+}
+
+// ============================================================
+//  STEP 2: GALLERY
+// ============================================================
+function loadGallery(game) {
+  const section = document.getElementById('gallerySection');
+  section.style.display = 'block';
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Game info bar
+  const seriesBtn = game.seriesKeyword
+    ? `<button class="btn btn-ghost" style="margin-left:auto;font-size:.8rem;padding:7px 12px;" onclick="searchSeries('${escapeHtml(game.seriesKeyword)}')">🔍 搜索「${escapeHtml(game.seriesKeyword)}」系列其他作品</button>`
+    : '';
+  document.getElementById('gameInfoBar').innerHTML = `
+    <div class="game-info-bar">
+      <img src="https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/capsule_231x87.jpg"
+           onerror="this.style.display='none'" alt="">
+      <div class="gib-text">
+        <h2>${escapeHtml(game.name)}</h2>
+        <p>AppID: ${game.appid} · <a href="https://store.steampowered.com/app/${game.appid}/" target="_blank">在 Steam 上查看 ↗</a></p>
+      </div>
+      ${seriesBtn}
+    </div>
+  `;
+
+  // Render art cards
+  const grid = document.getElementById('galleryGrid');
+  grid.innerHTML = '';
+  selectedArtType = null;
+  document.getElementById('downloadSection').style.display = 'none';
+
+  ART_TYPES.forEach(art => {
+    const imgUrl = art.url(game.appid);
+    const card = document.createElement('div');
+    card.className = 'art-card';
+    card.dataset.artId = art.id;
+    card.innerHTML = `
+      <div class="ac-img-wrap">
+        <div class="ac-loading"><span class="spinner"></span></div>
+        <div class="ac-badge">${art.desc.split('·')[0].trim()}</div>
+        <div class="ac-select-indicator">✓</div>
+      </div>
+      <div class="ac-info">
+        <h4>${art.name}</h4>
+        <p>${art.desc}</p>
+      </div>
+    `;
+
+    const wrap  = card.querySelector('.ac-img-wrap');
+    const loading = card.querySelector('.ac-loading');
+
+    // Load image with CDN fallback
+    let cdnIdx = 0;
+    function tryLoadImg() {
+      if (cdnIdx >= CDN_HOSTS.length) {
+        loading.remove();
+        const ph = document.createElement('div');
+        ph.className = 'ac-placeholder';
+        ph.style.aspectRatio = art.aspect;
+        ph.textContent = '该游戏暂无此规格图片';
+        wrap.insertBefore(ph, wrap.querySelector('.ac-badge'));
+        return;
+      }
+      const imgUrl2 = CDN_HOSTS[cdnIdx] + `/steam/apps/${game.appid}/${art.file}`;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        loading.remove();
+        img.style.cssText = 'width:100%;display:block;';
+        wrap.insertBefore(img, wrap.querySelector('.ac-badge'));
+        // 更新 card 上存储的有效 url
+        card.dataset.validUrl = imgUrl2;
+      };
+      img.onerror = () => { cdnIdx++; tryLoadImg(); };
+      img.src = imgUrl2;
+    }
+    tryLoadImg();
+
+    card.addEventListener('click', () => {
+      if (card.querySelector('.ac-placeholder')) return; // failed to load
+      const validUrl = card.dataset.validUrl || art.url(game.appid);
+      selectArt(art, game.appid, card, validUrl);
+    });
+
+    grid.appendChild(card);
+  });
+
+  // 异步加载截图（通过 Steam Store API）
+  loadScreenshots(game);
+}
+
+// ── 通过 Steam Store API 抓取游戏截图，追加到 gallery ──
+async function loadScreenshots(game) {
+  const grid = document.getElementById('galleryGrid');
+  // 占位 loading 提示
+  const placeholder = document.createElement('div');
+  placeholder.id = 'screenshotsLoading';
+  placeholder.style.cssText = 'grid-column:1/-1;color:var(--muted);font-size:.85rem;padding:8px 0;';
+  placeholder.innerHTML = '<span class="spinner"></span> 正在加载截图…';
+  grid.appendChild(placeholder);
+
+  let screenshots = [];
+  // 先尝试 CF Worker，再直连，失败再走 CORS 代理
+  const apiPath = `appdetails?appids=${game.appid}&filters=screenshots&l=schinese`;
+  const apiUrl = `https://store.steampowered.com/api/${apiPath}`;
+  const proxies = [
+    ...(CF_WORKER_URL ? [`${CF_WORKER_URL.replace(/\/$/, '')}/${apiPath}`] : []),
+    apiUrl,
+    ...CORS_PROXIES.map(p => p + encodeURIComponent(apiUrl)),
+  ];
+  for (const url of proxies) {
+    try {
+      const resp = await fetch(url, { signal: abortAfter(6000) });
+      if (!resp.ok) continue;
+      const text = await resp.text();
+      const json = JSON.parse(text);
+      const data = json[game.appid]?.data;
+      if (data?.screenshots?.length) {
+        screenshots = data.screenshots;
+        break;
+      }
+    } catch (e) { /* try next */ }
+  }
+
+  // 移除 loading 占位
+  placeholder.remove();
+
+  if (!screenshots.length) {
+    // file:// 协议下 CORS 限制导致截图无法加载，给出提示
+    const isFileProtocol = location.protocol === 'file:';
+    const failTip = document.createElement('div');
+    failTip.style.cssText = 'grid-column:1/-1;border-top:1px solid var(--border);padding-top:14px;margin-top:6px;';
+    failTip.innerHTML = isFileProtocol
+      ? `<div style="background:#2a2000;border:1px solid #665500;border-radius:8px;padding:12px 16px;font-size:.85rem;color:#cca;line-height:1.7;">
+          <b>📸 截图未加载</b>（本地文件模式限制）<br>
+          浏览器安全策略限制：直接双击 HTML 文件打开时，无法跨域请求 Steam API，截图功能不可用。<br>
+          <b>解决方法：</b>将文件托管到 <a href="https://pages.github.com" target="_blank" style="color:#88aaff">GitHub Pages</a> 或本地 HTTP 服务器后访问，截图即可正常显示。
+        </div>`
+      : `<div style="color:var(--muted);font-size:.85rem;padding:8px 0;">📸 该游戏暂无截图数据</div>`;
+    grid.appendChild(failTip);
+    return;
+  }
+
+  // 截图分组标题
+  const sep = document.createElement('div');
+  sep.style.cssText = 'grid-column:1/-1;border-top:1px solid var(--border);padding-top:14px;margin-top:6px;display:flex;align-items:center;gap:10px;';
+  sep.innerHTML = `<span style="font-weight:600;color:var(--text);">📸 游戏截图</span><span style="font-size:.8rem;color:var(--muted);">${screenshots.length} 张</span>`;
+  grid.appendChild(sep);
+
+  screenshots.forEach((shot, idx) => {
+    // Steam 截图 URL 格式：path_full 是原图
+    const fullUrl = shot.path_full;
+    const thumbUrl = shot.path_thumbnail;
+    if (!fullUrl) return;
+
+    const art = {
+      id: `screenshot_${idx}`,
+      name: `截图 ${idx + 1}`,
+      desc: '游戏截图 · 原始分辨率',
+      file: fullUrl,          // 直接用完整 URL
+      url: () => fullUrl,
+      aspect: '16/9',
+    };
+
+    const card = document.createElement('div');
+    card.className = 'art-card';
+    card.dataset.artId = art.id;
+    card.dataset.validUrl = fullUrl;
+    card.innerHTML = `
+      <div class="ac-img-wrap">
+        <div class="ac-loading"><span class="spinner"></span></div>
+        <div class="ac-badge">截图</div>
+        <div class="ac-select-indicator">✓</div>
+      </div>
+      <div class="ac-info">
+        <h4>${art.name}</h4>
+        <p>${art.desc}</p>
+      </div>
+    `;
+
+    const wrap = card.querySelector('.ac-img-wrap');
+    const loading = card.querySelector('.ac-loading');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.style.cssText = 'width:100%;display:block;';
+    img.onload = () => { loading.remove(); wrap.insertBefore(img, wrap.querySelector('.ac-badge')); };
+    img.onerror = () => { loading.remove(); const ph = document.createElement('div'); ph.className = 'ac-placeholder'; ph.style.aspectRatio = '16/9'; ph.textContent = '截图加载失败'; wrap.insertBefore(ph, wrap.querySelector('.ac-badge')); };
+    img.src = thumbUrl || fullUrl;
+
+    card.addEventListener('click', () => {
+      if (card.querySelector('.ac-placeholder')) return;
+      selectArt(art, game.appid, card, fullUrl);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+function selectArt(art, appid, cardEl, imgUrl) {
+  document.querySelectorAll('.art-card').forEach(c => c.classList.remove('selected'));
+  cardEl.classList.add('selected');
+  selectedArtType = art;
+
+  const section = document.getElementById('downloadSection');
+  section.style.display = 'block';
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Auto-set sensible default size from art desc
+  const dim = art.desc.match(/(\d+)×(\d+)/);
+  if (dim) {
+    document.getElementById('widthInput').value  = dim[1];
+    document.getElementById('heightInput').value = dim[2];
+  } else if (art.id && art.id.startsWith('screenshot_')) {
+    // 截图默认使用 1920×1080
+    document.getElementById('widthInput').value  = 1920;
+    document.getElementById('heightInput').value = 1080;
+  }
+
+  // Selected preview
+  document.getElementById('selectedPreviewBox').innerHTML = `
+    <div class="selected-preview">
+      <img src="${imgUrl}" crossorigin="anonymous" alt="${escapeHtml(art.name)}" />
+      <div class="sp-text">
+        <h4>${escapeHtml(art.name)}</h4>
+        <p>游戏：${escapeHtml(selectedGame.name)}<br>
+           AppID：${appid}<br>
+           原始规格：${art.desc}<br>
+           图片地址：<a href="${imgUrl}" target="_blank" style="font-size:.75rem;word-break:break-all;">${imgUrl}</a></p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('downloadStatus').textContent = '';
+}
+
+// ============================================================
+//  STEP 3: GENERATE & DOWNLOAD
+// ============================================================
+async function generateAndDownload() {
+  if (!selectedArtType || !selectedGame) {
+    alert('请先选择一张素材图！');
+    return;
+  }
+
+  const w = parseInt(document.getElementById('widthInput').value)  || 1920;
+  const h = parseInt(document.getElementById('heightInput').value) || 1080;
+
+  if (w < 1 || h < 1 || w > 9999 || h > 9999) {
+    alert('尺寸无效，请输入 1~9999 之间的数值。');
+    return;
+  }
+
+  const btn    = document.getElementById('downloadBtn');
+  const status = document.getElementById('downloadStatus');
+  btn.disabled = true;
+  status.textContent = '⏳ 正在加载并处理图片…';
+
+  try {
+    // 优先用已验证可用的 URL，否则自动 CDN fallback
+    let img;
+    if (selectedArtType.file) {
+      const result = await loadImageWithFallback(selectedGame.appid, selectedArtType.file);
+      img = result.img;
+    } else {
+      img = await loadImageCors(selectedArtType.url(selectedGame.appid));
+    }
+
+    const canvas = document.getElementById('workCanvas');
+    canvas.width  = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    // Draw with "cover" fit (fill entire canvas, center crop)
+    const mode = document.querySelector('input[name="fitMode"]:checked')?.value || 'cover';
+    drawImageFit(ctx, img, w, h, mode);
+
+    // Download
+    const safeName = selectedGame.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_\- ]/g, '').trim();
+    const filename  = `${safeName}_${selectedArtType.id}_${w}x${h}.png`;
+
+    canvas.toBlob(blob => {
+      if (!blob) { status.textContent = '❌ 生成失败，请重试'; btn.disabled = false; return; }
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href     = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      status.textContent = `✅ 已下载：${filename}`;
+      btn.disabled = false;
+    }, 'image/png');
+
+  } catch (e) {
+    status.textContent = '❌ 处理失败：' + e.message;
+    btn.disabled = false;
+  }
+}
+
+async function copyImageToClipboard() {
+  if (!selectedArtType || !selectedGame) { alert('请先选择一张素材图！'); return; }
+  const w = parseInt(document.getElementById('widthInput').value)  || 1920;
+  const h = parseInt(document.getElementById('heightInput').value) || 1080;
+  const status = document.getElementById('downloadStatus');
+
+  try {
+    let img;
+    if (selectedArtType.file) {
+      const result = await loadImageWithFallback(selectedGame.appid, selectedArtType.file);
+      img = result.img;
+    } else {
+      img = await loadImageCors(selectedArtType.url(selectedGame.appid));
+    }
+    const canvas = document.getElementById('workCanvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    drawImageFit(ctx, img, w, h, 'cover');
+
+    canvas.toBlob(async blob => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        status.textContent = '✅ 已复制到剪贴板！';
+      } catch (e) {
+        status.textContent = '❌ 复制失败（浏览器可能不支持）：' + e.message;
+      }
+    }, 'image/png');
+  } catch (e) {
+    status.textContent = '❌ 处理失败：' + e.message;
+  }
+}
+
+// Load image with CDN fallback (tries all CDN hosts)
+function loadImageWithFallback(appid, file) {
+  return new Promise((resolve, reject) => {
+    let idx = 0;
+    function tryNext() {
+      if (idx >= CDN_HOSTS.length) { reject(new Error('所有CDN均无法加载')); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve({ img, url: CDN_HOSTS[idx] + `/steam/apps/${appid}/${file}` });
+      img.onerror = () => { idx++; tryNext(); };
+      img.src = CDN_HOSTS[idx] + `/steam/apps/${appid}/${file}`;
+    }
+    tryNext();
+  });
+}
+
+// Load image, first try direct (for CDN), then via CORS proxy if needed
+function loadImageCors(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload  = () => resolve(img);
+    img.onerror = () => {
+      // Try via proxy
+      const img2 = new Image();
+      img2.crossOrigin = 'anonymous';
+      img2.onload  = () => resolve(img2);
+      img2.onerror = () => reject(new Error('图片加载失败，请检查网络连接'));
+      img2.src = corsWrap(url);
+    };
+    img.src = url;
+  });
+}
+
+function drawImageFit(ctx, img, cw, ch, mode = 'cover') {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  if (!iw || !ih) { ctx.drawImage(img, 0, 0, cw, ch); return; }
+
+  if (mode === 'stretch') {
+    ctx.drawImage(img, 0, 0, cw, ch);
+    return;
+  }
+
+  // cover: fill canvas, center crop
+  const scaleX = cw / iw;
+  const scaleY = ch / ih;
+  const scale  = mode === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+  const nw = iw * scale;
+  const nh = ih * scale;
+  const ox = (cw - nw) / 2;
+  const oy = (ch - nh) / 2;
+
+  // Black letterbox background for 'contain'
+  if (mode === 'contain') {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, cw, ch);
+  }
+  ctx.drawImage(img, ox, oy, nw, nh);
+}
+
+// ============================================================
+//  QUICK LOAD (from tips shortcuts)
+// ============================================================
+function quickLoad(appid, name) {
+  document.getElementById('gameInput').value = appid;
+  directLoadByAppId(appid, name);
+  document.getElementById('gallerySection')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================
+//  NETWORK DIAGNOSTICS
+// ============================================================
+async function runDiagnostics() {
+  const box = document.getElementById('diagBox');
+  box.style.display = 'block';
+  box.innerHTML = '<span class="spinner" style="display:inline-block;width:14px;height:14px;border:2px solid transparent;border-top-color:#7cc4f4;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;"></span> 正在检测网络连通性，请稍候…';
+
+  const tests = [
+    { label: 'Steam CDN（图片）',        test: () => testImg(CDN_HOSTS[0] + '/steam/apps/578080/capsule_231x87.jpg') },
+    { label: 'Steam CDN Akamai（备用）', test: () => testImg(CDN_HOSTS[1] + '/steam/apps/578080/capsule_231x87.jpg') },
+    { label: 'Steam 官方搜索 API',       test: () => testFetch('https://store.steampowered.com/api/storesearch/?term=test&l=english') },
+    { label: 'corsproxy.io 代理',        test: () => testFetch('https://corsproxy.io/?https%3A%2F%2Fexample.com') },
+    { label: 'allorigins.win 代理',      test: () => testFetch('https://api.allorigins.win/raw?url=https%3A%2F%2Fexample.com') },
+  ];
+
+  // 如果配置了 CF Worker，追加检测
+  if (CF_WORKER_URL) {
+    tests.push({
+      label: '⚡ CF Worker 代理（你的自部署）',
+      test: () => testFetch(`${CF_WORKER_URL.replace(/\/$/, '')}/search?term=test&l=english`),
+    });
+  }
+
+  const rows = [];
+  for (const t of tests) {
+    const { ok, ms, err } = await t.test();
+    const icon  = ok ? '✅' : '❌';
+    const color = ok ? '#a5d6a7' : '#ef9a9a';
+    const note  = ok ? `${ms}ms` : (err || '超时');
+    rows.push(`<div><span style="color:${color}">${icon} ${t.label}</span> <span style="color:var(--muted);font-size:.75rem;">${note}</span></div>`);
+  }
+
+  const workerSection = CF_WORKER_URL
+    ? `<div style="margin-top:8px;padding:6px 8px;background:rgba(99,226,183,.12);border-radius:6px;font-size:.78rem;">
+        ⚡ 已配置 CF Worker: <code style="word-break:break-all;">${escapeHtml(CF_WORKER_URL)}</code>
+        <button onclick="configureCFWorker()" style="margin-left:8px;font-size:.72rem;padding:2px 6px;cursor:pointer;">修改</button>
+       </div>`
+    : `<div style="margin-top:8px;padding:8px 10px;background:rgba(255,193,7,.1);border:1px solid rgba(255,193,7,.3);border-radius:6px;font-size:.8rem;">
+        💡 <b>提升搜索成功率：</b>配置 Cloudflare Worker 代理后，搜索任意游戏不再受网络限制。<br>
+        <button onclick="configureCFWorker()" style="margin-top:6px;cursor:pointer;padding:4px 10px;background:#f0a030;border:none;border-radius:4px;color:#000;font-size:.78rem;">⚡ 配置 CF Worker（免费）</button>
+       </div>`;
+
+  box.innerHTML =
+    `<b style="color:var(--text);">🔧 网络诊断结果</b><br>` +
+    rows.join('') +
+    workerSection +
+    `<br><span style="color:var(--muted);font-size:.75rem;">
+      提示：若 Steam API ❌ 但 CDN ✅，直接输入 AppID 可正常使用。<br>
+      若全部 ❌，需开启全局代理（梯子）或配置 CF Worker。
+    </span>`;
+}
+
+// ============================================================
+//  CF Worker 配置对话框
+// ============================================================
+function configureCFWorker() {
+  const existing = CF_WORKER_URL || '';
+  // 构建内联 modal
+  const overlay = document.createElement('div');
+  overlay.id = 'cfWorkerModal';
+  overlay.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;
+    display:flex;align-items:center;justify-content:center;`;
+  overlay.innerHTML = `
+    <div style="background:#1e2530;border-radius:12px;padding:28px 24px;max-width:520px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.5);">
+      <h3 style="margin:0 0 12px;color:#e8eaf6;font-size:1.05rem;">⚡ 配置 Cloudflare Worker 代理</h3>
+      <p style="color:#8899aa;font-size:.82rem;margin:0 0 16px;line-height:1.6;">
+        配置后，搜索任意游戏均走你自己的代理，国内直连无障碍。<br>
+        <b style="color:#63e2b7;">完全免费</b>，Cloudflare Worker 每天 10 万次请求免费额度，个人使用绰绰有余。
+      </p>
+
+      <div style="background:#141920;border-radius:8px;padding:14px 16px;margin-bottom:16px;font-size:.8rem;color:#aab;line-height:1.8;">
+        <b style="color:#e8eaf6;">部署步骤（约 5 分钟）：</b><br>
+        1. 注册 <a href="https://dash.cloudflare.com" target="_blank" style="color:#7cc4f4;">Cloudflare 账号</a>（免费）<br>
+        2. 进入 <b>Workers & Pages</b> → 创建 Worker<br>
+        3. 将 <code style="background:#1e2a3a;padding:1px 5px;border-radius:3px;">cf-worker/steam-proxy.js</code> 的内容粘贴进去<br>
+        4. 点击"部署"，复制 Worker URL（格式：<code style="background:#1e2a3a;padding:1px 4px;border-radius:3px;">https://xxx.workers.dev</code>）<br>
+        5. 粘贴到下方输入框，点保存
+      </div>
+
+      <label style="display:block;color:#cdd;font-size:.82rem;margin-bottom:6px;">Worker URL：</label>
+      <input id="cfWorkerInput" type="url" placeholder="https://steam-proxy.你的用户名.workers.dev"
+        value="${escapeHtml(existing)}"
+        style="width:100%;box-sizing:border-box;padding:8px 12px;background:#141920;border:1px solid #334;
+               border-radius:6px;color:#e8eaf6;font-size:.85rem;outline:none;" />
+      <p id="cfWorkerTestResult" style="font-size:.78rem;min-height:1.2em;margin:6px 0 0;color:#8899aa;"></p>
+
+      <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end;">
+        <button onclick="document.getElementById('cfWorkerModal').remove()"
+          style="padding:7px 16px;background:none;border:1px solid #445;border-radius:6px;color:#8899aa;cursor:pointer;font-size:.85rem;">
+          取消
+        </button>
+        <button onclick="testCFWorkerInput()"
+          style="padding:7px 16px;background:#1a3a5c;border:1px solid #2a5a8c;border-radius:6px;color:#7cc4f4;cursor:pointer;font-size:.85rem;">
+          🔧 测试连接
+        </button>
+        <button onclick="saveCFWorker()"
+          style="padding:7px 18px;background:#1a5c3a;border:1px solid #2a8c5a;border-radius:6px;color:#63e2b7;cursor:pointer;font-size:.85rem;font-weight:600;">
+          ✅ 保存
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+async function testCFWorkerInput() {
+  const input = document.getElementById('cfWorkerInput');
+  const result = document.getElementById('cfWorkerTestResult');
+  const url = input.value.trim().replace(/\/$/, '');
+  if (!url) { result.textContent = '请先输入 URL'; result.style.color = '#f4a'; return; }
+  result.innerHTML = '<span class="spinner" style="display:inline-block;width:10px;height:10px;border:1.5px solid transparent;border-top-color:#7cc4f4;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;"></span> 测试中…';
+  result.style.color = '#7cc4f4';
+  try {
+    const t0 = Date.now();
+    const resp = await fetch(`${url}/search?term=test&l=english`, { signal: abortAfter(6000) });
+    if (resp.ok) {
+      result.textContent = `✅ 连接成功！延迟 ${Date.now() - t0}ms`;
+      result.style.color = '#63e2b7';
+    } else {
+      result.textContent = `❌ HTTP ${resp.status}，请检查 Worker 脚本是否正确部署`;
+      result.style.color = '#f4a';
+    }
+  } catch (e) {
+    result.textContent = `❌ 连接失败：${e.message}`;
+    result.style.color = '#f4a';
+  }
+}
+
+function saveCFWorker() {
+  const input = document.getElementById('cfWorkerInput');
+  const url = (input.value || '').trim().replace(/\/$/, '');
+  CF_WORKER_URL = url;
+  if (url) {
+    localStorage.setItem('cf_worker_url', url);
+    setStatus(`✅ CF Worker 已保存！后续搜索将优先走代理通道。`, 'ok');
+  } else {
+    localStorage.removeItem('cf_worker_url');
+    setStatus('CF Worker 配置已清除', 'info');
+  }
+  document.getElementById('cfWorkerModal').remove();
+}
+
+function testImg(src) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const img = new Image();
+    const to  = setTimeout(() => resolve({ ok: false, err: '超时' }), 5000);
+    img.onload  = () => { clearTimeout(to); resolve({ ok: true, ms: Date.now() - t0 }); };
+    img.onerror = () => { clearTimeout(to); resolve({ ok: false, err: '加载失败', ms: Date.now() - t0 }); };
+    img.src = src + '?nc=' + Date.now();
+  });
+}
+
+function testFetch(url) {
+  const t0 = Date.now();
+  return fetch(url, { signal: abortAfter(5000) })
+    .then(r => ({ ok: r.ok || r.type === 'opaque', ms: Date.now() - t0 }))
+    .catch(e => ({ ok: false, err: e.message, ms: Date.now() - t0 }));
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>
